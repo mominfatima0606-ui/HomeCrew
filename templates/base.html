@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}HomeCrew{% endblock %} | HomeCrew Home Services</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/print.css') }}">
+  {% block head_extra %}{% endblock %}
+</head>
+<body data-authenticated="{{ '1' if g.user else '0' }}" data-user-lang="{{ g.user.preferred_language if g.user else 'en' }}">
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container nav-bar">
+      <a href="{{ url_for('main.index') }}" class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <img src="{{ url_for('static', filename='images/homecrew-logo-mark.png') }}" alt="" class="brand-logo-img">
+        </span>
+        <span class="brand-wordmark">Home<span class="brand-wordmark-accent">Crew</span></span>
+      </a>
+
+      <button type="button" class="icon-btn mobile-menu-btn" id="mobile-menu-toggle" aria-expanded="false" aria-controls="primary-nav-list" aria-label="Toggle navigation menu">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+
+      <nav aria-label="Primary">
+        <ul class="nav-links" id="primary-nav-list">
+          <li><a href="{{ url_for('main.index') }}" class="{{ 'active' if request.endpoint == 'main.index' else '' }}" data-i18n="nav_home">Home</a></li>
+          <li><a href="{{ url_for('main.services') }}" class="{{ 'active' if request.endpoint == 'main.services' else '' }}" data-i18n="nav_services">Services</a></li>
+          <li><a href="{{ url_for('ai.assistant') }}" class="{{ 'active' if request.endpoint == 'ai.assistant' else '' }}" data-i18n="nav_ai">AI Assist</a></li>
+          {% if g.user %}
+            {% if g.user.role == 'customer' %}
+              <li><a href="{{ url_for('customer.dashboard') }}" class="{{ 'active' if request.endpoint == 'customer.dashboard' else '' }}" data-i18n="nav_dashboard">Dashboard</a></li>
+            {% elif g.user.role == 'helper' %}
+              <li><a href="{{ url_for('helper.dashboard') }}" class="{{ 'active' if request.endpoint == 'helper.dashboard' else '' }}" data-i18n="nav_dashboard">Dashboard</a></li>
+            {% elif g.user.role == 'admin' %}
+              <li><a href="{{ url_for('admin.dashboard') }}" class="{{ 'active' if request.endpoint == 'admin.dashboard' else '' }}" data-i18n="nav_admin">Admin</a></li>
+            {% endif %}
+            <li><a href="{{ url_for('booking.booking_history') }}" class="{{ 'active' if request.endpoint == 'booking.booking_history' else '' }}" data-i18n="nav_bookings">Bookings</a></li>
+            <li><a href="{{ url_for('chat.chat_view') }}" class="{{ 'active' if request.endpoint == 'chat.chat_view' else '' }}" data-i18n="nav_chat">Chat</a></li>
+          {% endif %}
+        </ul>
+      </nav>
+
+      <div class="nav-actions">
+        <div class="lang-pill-wrap">
+          <svg class="lang-pill-icon" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          <label for="lang-switcher" class="visually-hidden">Select Language</label>
+          <select id="lang-switcher" class="lang-select" aria-label="Language selector">
+          <option value="en">English</option>
+          <option value="hi">हिन्दी (Hindi)</option>
+          <option value="mr">मराठी (Marathi)</option>
+          <option value="es">Español (Spanish)</option>
+          <option value="fr">Français (French)</option>
+          <option value="de">Deutsch (German)</option>
+          <option value="ar">العربية (Arabic)</option>
+          <option value="zh">中文 (Chinese)</option>
+          <option value="ja">日本語 (Japanese)</option>
+          <option value="ko">한국어 (Korean)</option>
+          <option value="pt">Português (Portuguese)</option>
+          <option value="ru">Русский (Russian)</option>
+          <option value="it">Italiano (Italian)</option>
+          <option value="ta">தமிழ் (Tamil)</option>
+          <option value="te">తెలుగు (Telugu)</option>
+          <option value="bn">বাংলা (Bengali)</option>
+          <option value="gu">ગુજરાતી (Gujarati)</option>
+          <option value="kn">ಕನ್ನಡ (Kannada)</option>
+          <option value="ml">മലയാളം (Malayalam)</option>
+          <option value="pa">ਪੰਜਾਬੀ (Punjabi)</option>
+          <option value="ur">اردو (Urdu)</option>
+          <option value="tr">Türkçe (Turkish)</option>
+          <option value="id">Bahasa Indonesia</option>
+          <option value="vi">Tiếng Việt (Vietnamese)</option>
+          <option value="th">ไทย (Thai)</option>
+          <option value="nl">Nederlands (Dutch)</option>
+          <option value="pl">Polski (Polish)</option>
+          <option value="uk">Українська (Ukrainian)</option>
+          <option value="sw">Kiswahili (Swahili)</option>
+          <option value="fa">فارسی (Persian)</option>
+          <option value="he">עברית (Hebrew)</option>
+          <option value="ms">Bahasa Melayu (Malay)</option>
+          <option value="el">Ελληνικά (Greek)</option>
+          <option value="sv">Svenska (Swedish)</option>
+          <option value="no">Norsk (Norwegian)</option>
+          <option value="da">Dansk (Danish)</option>
+          <option value="fi">Suomi (Finnish)</option>
+          <option value="cs">Čeština (Czech)</option>
+          <option value="ro">Română (Romanian)</option>
+          <option value="hu">Magyar (Hungarian)</option>
+          <option value="fil">Filipino</option>
+        </select>
+        </div>
+
+        {% if g.user %}
+          <button type="button" class="icon-btn" id="notif-toggle-btn" popovertarget="notif-popover" aria-label="Notifications">
+            <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span class="notif-badge" id="notif-badge" {% if not g.unread_notifications %}hidden{% endif %}>{{ g.unread_notifications }}</span>
+          </button>
+
+          <div id="notif-popover" popover="auto" aria-label="Notifications panel">
+            <div class="notif-head">
+              <strong data-i18n="notifications_title">Notifications</strong>
+              <div style="display:flex; gap:0.4rem;">
+                <button type="button" class="btn btn-outline btn-sm" id="enable-browser-push-btn">Alerts</button>
+                <button type="button" class="btn btn-outline btn-sm" id="mark-all-read-btn">Mark Read</button>
+              </div>
+            </div>
+            <div id="notif-list">
+              <p class="hint" style="padding:1rem;">Loading notifications...</p>
+            </div>
+          </div>
+
+          <div class="user-menu-wrap">
+            <button type="button" class="user-avatar-trigger" id="user-menu-btn" aria-expanded="false" aria-controls="user-menu-dropdown" aria-label="Account menu for {{ g.user.full_name }}">
+              <img src="{{ g.user.profile_picture }}" alt="{{ g.user.full_name }}" class="avatar" width="34" height="34">
+              <span class="user-trigger-name">{{ g.user.full_name.split(' ')[0] }}</span>
+              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+
+            <div class="user-menu-dropdown" id="user-menu-dropdown" hidden>
+              <div class="user-menu-header">
+                <img src="{{ g.user.profile_picture }}" alt="{{ g.user.full_name }}" class="avatar" width="42" height="42">
+                <div style="min-inline-size:0;">
+                  <strong style="display:block; font-size:0.95rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ g.user.full_name }}</strong>
+                  <span class="hint" style="display:block; font-size:0.78rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ g.user.email }}</span>
+                  <span class="badge badge-info" style="margin-block-start:0.25rem;">{{ g.user.role|title }}</span>
+                </div>
+              </div>
+
+              <div class="user-menu-links">
+                {% if g.user.role == 'customer' %}
+                  <a href="{{ url_for('customer.dashboard') }}" class="user-menu-item">My Dashboard</a>
+                  <a href="{{ url_for('customer.dashboard') }}#settings" class="user-menu-item">Profile Settings</a>
+                {% elif g.user.role == 'helper' %}
+                  <a href="{{ url_for('helper.dashboard') }}" class="user-menu-item">Helper Dashboard</a>
+                  <a href="{{ url_for('helper.dashboard') }}#profile" class="user-menu-item">Profile &amp; Rates</a>
+                {% elif g.user.role == 'admin' %}
+                  <a href="{{ url_for('admin.dashboard') }}" class="user-menu-item">Admin Dashboard</a>
+                {% endif %}
+                <a href="{{ url_for('booking.booking_history') }}" class="user-menu-item">Booking History</a>
+                <a href="{{ url_for('payment.transaction_history') }}" class="user-menu-item">Payments &amp; Invoices</a>
+                <a href="{{ url_for('ai.assistant') }}" class="user-menu-item">AI Problem Detector</a>
+              </div>
+
+              <div class="user-menu-footer">
+                <form action="{{ url_for('auth.switch_account') }}" method="POST" style="margin:0;">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="user-menu-item user-menu-btn-item">Switch Account</button>
+                </form>
+                <form action="{{ url_for('auth.logout') }}" method="POST" style="margin:0;">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="user-menu-item user-menu-btn-item danger" data-i18n="nav_logout">Logout</button>
+                </form>
+              </div>
+            </div>
+          </div>
+        {% else %}
+          <a href="{{ url_for('auth.login') }}" class="btn btn-outline btn-sm" data-i18n="nav_login">Sign In</a>
+          <a href="{{ url_for('auth.register_choice') }}" class="btn btn-primary btn-sm" data-i18n="nav_register">Register</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" tabindex="-1">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="container flash-stack" role="status" aria-live="polite">
+          {% for category, msg in messages %}
+            <div class="alert alert-{{ category if category in ['success', 'error', 'warning', 'info'] else 'info' }}">
+              <span>{{ msg }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div>
+        <h3>HomeCrew</h3>
+        <p>Trusted AI-powered home services marketplace connecting homeowners with verified local professionals.</p>
+      </div>
+      <div>
+        <h3>Services</h3>
+        <ul style="list-style:none; padding:0; margin:0; display:grid; gap:0.35rem;">
+          <li><a href="{{ url_for('main.services', category='plumbing') }}" data-i18n="cat_plumbing">Plumbing</a></li>
+          <li><a href="{{ url_for('main.services', category='electrical') }}" data-i18n="cat_electrical">Electrical</a></li>
+          <li><a href="{{ url_for('main.services', category='cleaning') }}" data-i18n="cat_cleaning">Cleaning</a></li>
+          <li><a href="{{ url_for('main.services', category='ac-repair') }}" data-i18n="cat_ac_repair">AC Repair</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Platform</h3>
+        <ul style="list-style:none; padding:0; margin:0; display:grid; gap:0.35rem;">
+          <li><a href="{{ url_for('ai.assistant') }}">AI Problem Detector</a></li>
+          <li><a href="{{ url_for('auth.register_helper') }}">Become a Helper</a></li>
+          <li><a href="{{ url_for('auth.login', role='admin') }}">Admin Portal</a></li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/i18n.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% if g.user %}
+    <script src="{{ url_for('static', filename='js/notifications.js') }}"></script>
+  {% endif %}
+  {% block scripts %}{% endblock %}
+</body>
+</html>

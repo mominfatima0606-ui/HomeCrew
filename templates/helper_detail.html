@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %}{{ helper.user.full_name }} - Helper Profile{% endblock %}
+
+{% block content %}
+<div class="container section-sm">
+  <div class="hc-showcase-card" style="margin-block-end:1.5rem;">
+    <div class="hc-profile-hero-top"></div>
+    <div class="hc-profile-hero-body">
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:1.5rem; align-items:flex-end;">
+        <div style="display:flex; flex-wrap:wrap; gap:1.2rem; align-items:flex-end;">
+          <img src="{{ helper.user.profile_picture }}" alt="{{ helper.user.full_name }}" class="avatar hc-profile-avatar-float" width="92" height="92">
+          <div>
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:0.5rem; padding-block-start:0.5rem;">
+              <h1 style="margin:0; font-size:1.75rem; font-family:'Outfit', var(--font-sans);">{{ helper.user.full_name }}</h1>
+              {% if helper.verification_status == 'verified' %}
+                <span class="badge badge-success">✓ ID &amp; Certificate Verified</span>
+              {% else %}
+                <span class="badge badge-warning">Verification: {{ helper.verification_status|title }}</span>
+              {% endif %}
+              <span class="badge {{ 'badge-success' if helper.is_online else 'badge-neutral' }}">
+                <span class="status-dot {{ 'online' if helper.is_online else 'offline' }}"></span>
+                {{ 'Available Online' if helper.is_online else 'Currently Offline' }}
+              </span>
+            </div>
+            <p style="margin:0.35rem 0 0; color:var(--ink-muted);">
+              <strong style="color:#0f766e;">{{ helper.primary_category.name }}</strong> &bull; {{ helper.service_location }} &bull; Helper ID #{{ helper.id }}
+            </p>
+          </div>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:1rem; flex-wrap:wrap;">
+          <div style="background:linear-gradient(135deg,#f0fdfa 0%,#f0f9ff 100%); border:1px solid #99f6e4; border-radius:14px; padding:0.55rem 1rem; text-align:end;">
+            <span class="hint" style="display:block; font-size:0.72rem; text-transform:uppercase;">Standard Rate</span>
+            <strong style="font-size:1.2rem; color:#0f766e;">{{ helper|format_rate }}</strong>
+          </div>
+          <a href="{{ url_for('booking.create_booking', helper_id=helper.id) }}" class="btn btn-primary" style="border-radius:14px; background:linear-gradient(135deg,#0f766e 0%,#0ea5e9 100%);" data-i18n="btn_book_now">Book Now &rarr;</a>
+        </div>
+      </div>
+
+      <div class="helper-stat-strip" style="margin:1.25rem 0 0; grid-template-columns:repeat(auto-fit, minmax(120px, 1fr));">
+        <div class="helper-stat-cell"><strong>★ {{ "%.1f"|format(helper.avg_rating) }}</strong><span>{{ helper.total_reviews }} reviews</span></div>
+        <div class="helper-stat-cell"><strong>{{ helper.experience_years }} yrs</strong><span>Experience</span></div>
+        <div class="helper-stat-cell"><strong>{{ helper.completed_jobs }} jobs</strong><span>Completed</span></div>
+        <div class="helper-stat-cell"><strong>{{ helper.working_hours_start }}–{{ helper.working_hours_end }}</strong><span>{{ helper.working_days }}</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-grid-2" style="grid-template-columns:1.5fr 1fr; align-items:start;">
+    <div style="display:flex; flex-direction:column; gap:1.25rem;">
+      <section class="hc-showcase-card" style="padding:1.35rem;">
+        <h2 style="margin-block-start:0; color:#0f766e;">Skills &amp; About</h2>
+        <p>{{ helper.bio }}</p>
+        <div style="display:flex; flex-wrap:wrap; gap:0.4rem; margin-block-start:0.5rem;">
+          {% for sk in helper.skills.split(',') if sk.strip() %}
+            <span class="helper-reason-pill">{{ sk.strip() }}</span>
+          {% endfor %}
+        </div>
+        {% if helper.additional_services %}
+          <p class="hint" style="margin:0.85rem 0 0;"><strong>Additional Services:</strong> {{ helper.additional_services }}</p>
+        {% endif %}
+      </section>
+
+      <section class="hc-showcase-card" id="review-form" style="padding:1.35rem;">
+        <h2 style="margin-block-start:0;">Customer Ratings &amp; Comments ({{ reviews|length }})</h2>
+
+        <div style="background:var(--bg); border:1px solid var(--border); border-radius:12px; padding:1rem; margin-block-end:1.25rem;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-block-end:0.5rem;">
+            <h3 style="margin:0; font-size:1rem;">Leave a Rating &amp; Comment</h3>
+            <span class="badge badge-warning">Current Rating: ★ {{ "%.1f"|format(helper.avg_rating) }} / 5</span>
+          </div>
+          {% set current_stars = (helper.avg_rating|round|int) if helper.avg_rating >= 1 else 5 %}
+          <form action="{{ url_for('booking.helper_profile_review', helper_id=helper.id) }}" method="POST" enctype="multipart/form-data">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="field" style="margin-block-end:0.65rem;">
+              <span style="font-weight:600; font-size:0.88rem;">Click a Star to Rate ({{ helper.avg_rating|round(1) }}★ average) *</span>
+              <div class="star-rating-group" role="radiogroup" aria-label="Star rating">
+                {% for s in [5, 4, 3, 2, 1] %}
+                  <input type="radio" id="hp-star-{{ s }}" name="rating" value="{{ s }}" {% if s == current_stars %}checked{% endif %} required>
+                  <label for="hp-star-{{ s }}" title="{{ s }} stars">★</label>
+                {% endfor %}
+              </div>
+            </div>
+            <div class="field" style="margin-block-end:0.75rem;">
+              <label for="hp-rev-comment">Comments *</label>
+              <textarea id="hp-rev-comment" name="comment" rows="3" required placeholder="Write your comment about {{ helper.user.full_name }}'s service..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">Post Comment &amp; Rating</button>
+          </form>
+        </div>
+
+        <div id="reviews-list">
+          <h3 style="font-size:1.05rem; margin:0 0 0.85rem;">All Customer Comments &amp; Ratings ({{ reviews|length }})</h3>
+          {% if reviews %}
+            <div style="display:grid; gap:1rem;">
+              {% for rev in reviews %}
+                <article style="padding:0.9rem 1rem; background:var(--surface); border:1px solid var(--border); border-radius:10px;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+                    <div>
+                      <strong>{{ rev.customer.full_name }}</strong>
+                      {% if rev.created_at %}
+                        <span class="hint" style="font-size:0.8rem; margin-inline-start:0.4rem;">{{ rev.created_at.strftime('%d %b %Y') }}</span>
+                      {% endif %}
+                    </div>
+                    <span class="badge badge-warning" aria-label="{{ rev.rating }} out of 5 stars" style="font-size:0.9rem;">
+                      {% for _ in range(rev.rating) %}★{% endfor %}{% for _ in range(5 - rev.rating) %}☆{% endfor %}
+                      &nbsp;{{ rev.rating }}/5
+                    </span>
+                  </div>
+                  <p style="margin:0.45rem 0 0;">{{ rev.comment }}</p>
+                  {% if rev.feedback_tags %}
+                    <div style="display:flex; flex-wrap:wrap; gap:0.35rem; margin-block-start:0.45rem;">
+                      {% for tag in rev.feedback_tags.split(',') if tag %}
+                        <span class="badge badge-neutral">{{ tag }}</span>
+                      {% endfor %}
+                    </div>
+                  {% endif %}
+                  {% if rev.completion_photo %}
+                    <img src="{{ rev.completion_photo }}" alt="Job completion photo" style="max-inline-size:220px; border-radius:8px; margin-block-start:0.5rem;">
+                  {% endif %}
+                </article>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="hint">No reviews yet. Be the first customer to rate and comment on {{ helper.user.full_name }}!</p>
+          {% endif %}
+        </div>
+      </section>
+    </div>
+
+    <aside class="hc-showcase-card" style="text-align:center; padding:1.35rem;">
+      <h2 style="margin-block-start:0; font-size:1.15rem; color:#0f766e;">Unique Helper QR Code</h2>
+      <p class="hint">Scan to view helper profile and verified payment details.</p>
+      {% if helper.qr_code_path %}
+        <img src="{{ helper.qr_code_path }}" alt="QR code for {{ helper.user.full_name }}" style="inline-size:190px; margin-inline:auto; border:2px solid #99f6e4; border-radius:16px; padding:0.45rem; background:#fff;">
+      {% endif %}
+      <p style="margin-block:0.85rem 0;">
+        <a href="{{ url_for('main.qr_helper_info', helper_id=helper.id) }}" class="btn btn-outline btn-sm" style="border-radius:12px;">Preview QR Scan Page</a>
+      </p>
+    </aside>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+{% block title %}Payment - {{ booking.booking_code }}{% endblock %}
+
+{% block content %}
+<div class="container section-sm" style="max-inline-size:960px;">
+  <h1 style="margin:0 0 0.35rem;">Booking Payment ({{ booking.booking_code }})</h1>
+  <p class="hint" style="margin:0 0 1.25rem;">Select your preferred payment method and review the itemized bill before submitting.</p>
+
+  <div class="form-grid-2" style="align-items:start;">
+    <section class="card">
+      <h2 style="margin-block-start:0;">Choose Payment Mode</h2>
+
+      {% if payment.payment_status == 'Paid' %}
+        <div class="alert alert-success">
+          <span>Payment of <strong>₹{{ "%.2f"|format(payment.amount) }}</strong> via <strong>{{ payment.payment_mode }}</strong> is Verified &amp; Paid (Ref: <code>{{ payment.transaction_ref }}</code>).</span>
+        </div>
+        <a href="{{ url_for('payment.view_invoice', invoice_id=invoice.id) }}" class="btn btn-primary" style="margin-block-start:1rem;">View Payment Receipt &amp; Invoice</a>
+      {% else %}
+        {% if payment.payment_status != 'Unpaid' %}
+          <div class="alert alert-warning" style="margin-block-end:1rem;">
+            <span><strong>Current Status: {{ payment.payment_status }}</strong><br>
+            Ref: <code>{{ payment.transaction_ref }}</code> &bull; Mode: {{ payment.payment_mode }} ({{ payment.payment_details_masked }}).
+            {% if not gateway_configured and payment.payment_mode != 'Cash' %}
+              <br><em>Note: No external payment gateway (e.g., Razorpay/Stripe) is configured in <code>.env</code>, so online payments remain in Pending Gateway Verification until verified by a live gateway webhook or Admin test verification.</em>
+            {% endif %}
+            </span>
+          </div>
+        {% endif %}
+
+        <form action="{{ url_for('payment.pay_booking', booking_id=booking.id) }}" method="POST" id="payment-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <fieldset style="border:1px solid var(--border); border-radius:10px; padding:1rem; margin-block-end:1rem;">
+            <legend style="font-weight:700; padding-inline:0.4rem;">Select Payment Method *</legend>
+            <div style="display:grid; gap:0.55rem;">
+              {% for mode, desc in [
+                ('UPI', 'Pay via UPI ID (GPay, PhonePe, Paytm, BHIM)'),
+                ('QR Code', 'Scan booking-specific QR code'),
+                ('Card', 'Credit or Debit Card (Visa, Mastercard, RuPay)'),
+                ('Net Banking', 'Direct bank transfer via Net Banking'),
+                ('Cash', 'Pay cash directly to helper after job completion')
+              ] %}
+                <label style="display:flex; align-items:center; gap:0.65rem; padding:0.55rem 0.75rem; border:1px solid var(--border); border-radius:8px; cursor:pointer;">
+                  <input type="radio" name="payment_mode" value="{{ mode }}" {% if payment.payment_mode == mode %}checked{% endif %} required>
+                  <span><strong>{{ mode }}</strong> &mdash; <span class="hint">{{ desc }}</span></span>
+                </label>
+              {% endfor %}
+            </div>
+          </fieldset>
+
+          <div id="mode-fields-upi" class="mode-panel">
+            <div class="field">
+              <label for="upi-id">UPI ID *</label>
+              <input type="text" id="upi-id" name="upi_id" placeholder="e.g. aarav@okaxis">
+            </div>
+          </div>
+
+          <div id="mode-fields-qr" class="mode-panel" hidden style="text-align:center; margin-block-end:1rem;">
+            <p class="hint">Scan this booking-specific payment QR code:</p>
+            {% if payment.qr_code_path %}
+              <img src="{{ payment.qr_code_path }}" alt="Booking Payment QR Code" style="inline-size:180px; margin-inline:auto; border:1px solid var(--border); border-radius:10px; padding:0.4rem;">
+            {% endif %}
+            <p style="margin:0.5rem 0;">
+              <a href="{{ url_for('main.qr_booking_info', booking_id=booking.id) }}" target="_blank" rel="noopener">Open QR Scan Details Page</a>
+            </p>
+            <div class="alert alert-info" style="text-align:start;">
+              <span>Scanning or generating a QR code does <strong>not</strong> count as proof of payment. Online payments require verified gateway confirmation.</span>
+            </div>
+          </div>
+
+          <div id="mode-fields-card" class="mode-panel" hidden>
+            <div class="field">
+              <label for="cc-name">Cardholder Name</label>
+              <input type="text" id="cc-name" name="card_name" autocomplete="cc-name" placeholder="Name on card">
+            </div>
+            <div class="field">
+              <label for="cc-number">Card Number</label>
+              <input type="text" id="cc-number" name="card_number" autocomplete="cc-number" inputmode="numeric" maxlength="25" placeholder="4111 1111 1111 1111">
+            </div>
+            <div class="form-grid-2">
+              <div class="field">
+                <label for="cc-exp">Expiry Date</label>
+                <span id="cc-exp-hint" class="hint">Format: MM/YY</span>
+                <input type="text" id="cc-exp" name="card_exp" autocomplete="cc-exp" aria-describedby="cc-exp-hint" maxlength="5" placeholder="08/28">
+              </div>
+              <div class="field">
+                <label for="cc-csc">Security Code (CVV)</label>
+                <input type="text" id="cc-csc" name="card_cvv" autocomplete="cc-csc" inputmode="numeric" maxlength="4" placeholder="123">
+              </div>
+            </div>
+          </div>
+
+          <div id="mode-fields-netbanking" class="mode-panel" hidden>
+            <div class="field">
+              <label for="bank-name">Select Bank</label>
+              <select id="bank-name" name="bank_name">
+                <option value="HDFC Bank">HDFC Bank</option>
+                <option value="ICICI Bank">ICICI Bank</option>
+                <option value="State Bank of India">State Bank of India</option>
+                <option value="Axis Bank">Axis Bank</option>
+                <option value="Kotak Mahindra Bank">Kotak Mahindra Bank</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="mode-fields-cash" class="mode-panel" hidden>
+            <div class="alert alert-info" style="margin-block-end:1rem;">
+              <span>Pay <strong>₹{{ "%.2f"|format(invoice.total_amount) }}</strong> directly in cash to {{ booking.helper.user.full_name }}. Your helper will confirm receipt in their dashboard.</span>
+            </div>
+          </div>
+
+          <div style="background:var(--surface-alt); border:1px solid var(--border); border-radius:10px; padding:0.9rem; margin-block-end:1rem;">
+            <strong>Selected Payment Mode:</strong> <span id="selected-mode-preview">{{ payment.payment_mode }}</span><br>
+            <strong>Payable Amount:</strong> ₹{{ "%.2f"|format(invoice.total_amount) }}
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="inline-size:100%;">
+            Submit Payment (₹{{ "%.2f"|format(invoice.total_amount) }})
+          </button>
+        </form>
+      {% endif %}
+    </section>
+
+    <div style="display:flex; flex-direction:column; gap:1.25rem;">
+      <aside class="card">
+        <h2 style="margin-block-start:0;">Itemized Bill Summary</h2>
+        <div class="table-wrap">
+          <table>
+            <tbody>
+              <tr><th scope="row">Helper</th><td>{{ booking.helper.user.full_name }} (ID #{{ booking.helper.id }})</td></tr>
+              <tr><th scope="row">Service</th><td>{{ booking.service_category.name }}</td></tr>
+              <tr><th scope="row">Labour Charges</th><td>₹{{ "%.2f"|format(invoice.labour_charges) }}</td></tr>
+              <tr><th scope="row">Material Costs</th><td>₹{{ "%.2f"|format(invoice.material_costs) }}</td></tr>
+              <tr><th scope="row">Additional Charges</th><td>₹{{ "%.2f"|format(invoice.additional_charges) }}</td></tr>
+              <tr><th scope="row">Platform Fee</th><td>₹{{ "%.2f"|format(invoice.platform_fee) }}</td></tr>
+              <tr><th scope="row">Taxes (GST)</th><td>₹{{ "%.2f"|format(invoice.tax_amount) }}</td></tr>
+              {% if invoice.discount_amount > 0 %}
+                <tr><th scope="row">Discount</th><td>-₹{{ "%.2f"|format(invoice.discount_amount) }}</td></tr>
+              {% endif %}
+              <tr><th scope="row"><strong>Total Amount</strong></th><td><strong>₹{{ "%.2f"|format(invoice.total_amount) }}</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="margin-block-start:1rem; display:flex; gap:0.5rem;">
+          <a href="{{ url_for('payment.view_invoice', invoice_id=invoice.id) }}" class="btn btn-outline btn-sm" style="flex:1;">View Full Invoice</a>
+          <a href="{{ url_for('payment.download_invoice_pdf', invoice_id=invoice.id) }}" class="btn btn-outline btn-sm" style="flex:1;">Download PDF</a>
+        </div>
+      </aside>
+
+      <section class="card" id="payment-review-box">
+        <h2 style="margin-block-start:0; font-size:1.15rem;">Rate &amp; Review {{ booking.helper.user.full_name }}</h2>
+        {% set display_stars = (booking.review.rating if booking.review else (booking.helper.avg_rating|round|int)) or 5 %}
+        <div style="display:flex; align-items:center; gap:0.5rem; margin-block-end:0.65rem;">
+          <span class="badge badge-warning">Helper Rating: ★ {{ "%.1f"|format(booking.helper.avg_rating) }} / 5</span>
+        </div>
+        {% if booking.review %}
+          <div class="star-rating-group" aria-label="Submitted rating {{ booking.review.rating }} of 5">
+            {% for s in [5, 4, 3, 2, 1] %}
+              <input type="radio" id="pay-done-star-{{ s }}" value="{{ s }}" {% if s == booking.review.rating %}checked{% endif %} disabled>
+              <label for="pay-done-star-{{ s }}">★</label>
+            {% endfor %}
+          </div>
+          <p style="margin:0.5rem 0 0;">{{ booking.review.comment }}</p>
+        {% else %}
+          <form action="{{ url_for('booking.submit_review', booking_id=booking.id) }}" method="POST" enctype="multipart/form-data">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="field" style="margin-block-end:0.75rem;">
+              <span style="font-weight:600; font-size:0.9rem;">Click a Star to Rate (1–5) *</span>
+              <div class="star-rating-group" role="radiogroup" aria-label="Star rating">
+                {% for s in [5, 4, 3, 2, 1] %}
+                  <input type="radio" id="pay-star-{{ s }}" name="rating" value="{{ s }}" {% if s == display_stars %}checked{% endif %} required>
+                  <label for="pay-star-{{ s }}" title="{{ s }} stars">★</label>
+                {% endfor %}
+              </div>
+            </div>
+            <div class="field" style="margin-block-end:0.85rem;">
+              <label for="pay-rev-comment">Write Your Comment / Review *</label>
+              <textarea id="pay-rev-comment" name="comment" rows="3" required placeholder="Share your feedback about the helper's work, punctuality, and pricing..."></textarea>
+            </div>
+            {% if booking.status != 'Completed' %}
+              <p class="hint" style="margin:0 0 0.6rem;">Note: Final review submission is enabled once job status is marked <strong>Completed</strong>.</p>
+            {% endif %}
+            <button type="submit" class="btn btn-primary btn-sm" style="inline-size:100%;">Submit Rating &amp; Review</button>
+          </form>
+        {% endif %}
+      </section>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (() => {
+    const radios = document.querySelectorAll('input[name="payment_mode"]');
+    const preview = document.getElementById('selected-mode-preview');
+    const panels = {
+      'UPI': document.getElementById('mode-fields-upi'),
+      'QR Code': document.getElementById('mode-fields-qr'),
+      'Card': document.getElementById('mode-fields-card'),
+      'Net Banking': document.getElementById('mode-fields-netbanking'),
+      'Cash': document.getElementById('mode-fields-cash'),
+    };
+    const syncPanels = () => {
+      const checked = document.querySelector('input[name="payment_mode"]:checked');
+      if (!checked) return;
+      if (preview) preview.textContent = checked.value;
+      Object.entries(panels).forEach(([mode, el]) => {
+        if (el) el.hidden = (mode !== checked.value);
+      });
+    };
+    radios.forEach((r) => r.addEventListener('change', syncPanels));
+    syncPanels();
+  })();
+</script>
+{% endblock %}

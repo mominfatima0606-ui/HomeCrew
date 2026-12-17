@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Transaction History{% endblock %}
+
+{% block content %}
+<div class="container section-sm">
+  <h1 style="margin:0 0 0.35rem;">Payment &amp; Transaction History</h1>
+  <p class="hint" style="margin:0 0 1.25rem;">Complete log of your HomeCrew payments, modes, receipts, and invoices.</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Transaction Ref</th>
+          <th scope="col">Booking ID</th>
+          <th scope="col">Service</th>
+          <th scope="col">Mode</th>
+          <th scope="col">Amount</th>
+          <th scope="col">Status</th>
+          <th scope="col">Date</th>
+          <th scope="col">Invoice</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in payments %}
+          <tr>
+            <td><code>{{ p.transaction_ref }}</code></td>
+            <td><a href="{{ url_for('booking.booking_detail', booking_id=p.booking_id) }}">{{ p.booking.booking_code }}</a></td>
+            <td>{{ p.booking.service_category.name }}</td>
+            <td>{{ p.payment_mode }}</td>
+            <td><strong>₹{{ "%.2f"|format(p.amount) }}</strong></td>
+            <td><span class="badge {{ 'badge-success' if p.payment_status == 'Paid' else 'badge-warning' }}">{{ p.payment_status }}</span></td>
+            <td>{{ p.created_at.strftime('%d %b %Y') }}</td>
+            <td>
+              {% if p.booking.invoice %}
+                <a href="{{ url_for('payment.view_invoice', invoice_id=p.booking.invoice.id) }}" class="btn btn-outline btn-sm">Receipt / PDF</a>
+              {% else %}
+                <a href="{{ url_for('payment.pay_booking', booking_id=p.booking_id) }}" class="btn btn-primary btn-sm">Pay</a>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="8" class="hint">No transactions recorded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Verify OTP{% endblock %}
+
+{% block content %}
+<div class="container section" style="max-inline-size:540px;">
+  <div class="form-card">
+    <h1 style="margin:0 0 0.4rem;">Verify Your Email</h1>
+    <p class="hint" style="margin:0 0 1.25rem;">Enter the 6-digit verification code for <strong>{{ user.email }}</strong>.</p>
+
+    {% if delivery_status == 'sent' %}
+      <div class="alert alert-success" style="margin-block-end:1.25rem;">
+        <span><strong>OTP Sent to Gmail / Email!</strong> Check your inbox (and Spam/Promotions folder) at <strong>{{ user.email }}</strong> for the 6-digit verification code.</span>
+      </div>
+    {% else %}
+      <div class="alert alert-warning" style="margin-block-end:1.25rem;">
+        <div>
+          <strong>Gmail SMTP Not Active Yet:</strong>
+          {% if delivery_status and delivery_status.startswith('error:') %}
+            <span>Could not deliver via SMTP (<code>{{ delivery_status }}</code>).</span>
+          {% else %}
+            <span>Add your Gmail address and 16-character Google App Password in <code>.env</code> (<code>SMTP_HOST=smtp.gmail.com</code>, <code>SMTP_PORT=587</code>, <code>SMTP_USER</code>, <code>SMTP_PASSWORD</code>) to deliver real OTP emails to <strong>{{ user.email }}</strong>.</span>
+          {% endif %}
+          {% if user.otp_code %}
+            <div style="margin-block-start:0.5rem;">Local Fallback OTP: <strong style="font-size:1.15rem; letter-spacing:0.12em;">{{ user.otp_code }}</strong></div>
+          {% endif %}
+        </div>
+      </div>
+    {% endif %}
+
+    <form action="{{ url_for('auth.verify_otp') }}" method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="verify">
+
+      <div class="field">
+        <label for="otp-code">6-Digit OTP Code *</label>
+        <span id="otp-hint" class="hint">Enter all 6 digits without spaces</span>
+        <input type="text" id="otp-code" name="otp_code" inputmode="numeric" autocomplete="one-time-code" pattern="\d{6}" maxlength="6" required aria-describedby="otp-hint" enterkeyhint="done">
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="inline-size:100%;">Verify &amp; Activate Account</button>
+    </form>
+
+    <form action="{{ url_for('auth.verify_otp') }}" method="POST" style="margin-block-start:0.85rem;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="resend">
+      <button type="submit" class="btn btn-outline" style="inline-size:100%;">Resend OTP to Email</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

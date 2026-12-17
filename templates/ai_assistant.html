@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}AI Problem Detector &amp; Assistant{% endblock %}
+
+{% block content %}
+<div class="ai-page-bg">
+  <div class="container section-sm">
+    <header class="ai-hero-banner">
+      <div class="ai-hero-copy">
+        <span class="ai-studio-badge">
+          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+          AI Problem Detection &amp; Cost Estimator
+        </span>
+        <h1>Describe Your Issue or Upload a Photo</h1>
+        <p class="hint">
+          Get an automatic diagnosis, possible solutions, estimated labour &amp; material costs, and matched professionals.
+        </p>
+      </div>
+      <div class="ai-hero-chips" aria-hidden="true">
+        <span class="ai-feature-chip">Instant Diagnosis</span>
+        <span class="ai-feature-chip">Cost Breakdown (₹)</span>
+        <span class="ai-feature-chip">Matched Pros</span>
+      </div>
+    </header>
+
+    <div class="form-grid-2 ai-studio-grid">
+      <section class="card ai-studio-card">
+        <div class="ai-card-head">
+          <span class="ai-step-num" aria-hidden="true">1</span>
+          <div>
+            <h2>1. Upload Photo &amp; Describe Problem</h2>
+            <p class="hint" style="margin:0; font-size:0.84rem;">Share text or a photo for instant fault &amp; cost analysis.</p>
+          </div>
+        </div>
+
+        <form id="ai-analyze-form" enctype="multipart/form-data">
+          <div class="field">
+            <label for="ai-cat">Service Category (or leave Auto-Detect)</label>
+            <select id="ai-cat" name="category_slug">
+              <option value="">Auto-Detect from Description / Photo</option>
+              {% for cat in categories %}
+                <option value="{{ cat.slug }}">{{ cat.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="ai-desc">Describe the Home Problem *</label>
+            <textarea id="ai-desc" name="description" required placeholder="Example: Kitchen pipe is leaking continuously under the sink"></textarea>
+          </div>
+
+          <div class="field">
+            <label for="ai-photo">Upload Problem Photo (optional)</label>
+            <div class="ai-file-drop">
+              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+              <input type="file" id="ai-photo" name="problem_photo" accept="image/png,image/jpeg,image/webp">
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-hc-gradient" style="inline-size:100%;" id="ai-submit-btn">Analyze Problem</button>
+        </form>
+
+        <div id="ai-result-box" class="ai-result-panel" hidden>
+          <div id="ai-mode-badge" class="badge badge-info" style="margin-block-end:0.65rem;"></div>
+          <h3 id="ai-problem-title" style="margin:0 0 0.65rem; color:var(--brand-dark);"></h3>
+          <div class="table-wrap" style="margin-block-end:1rem;">
+            <table>
+              <tbody>
+                <tr><th scope="row">Recommended Service</th><td id="ai-rec-service"></td></tr>
+                <tr><th scope="row">Estimated Labour Cost</th><td id="ai-labour-cost"></td></tr>
+                <tr><th scope="row">Possible Materials</th><td id="ai-materials"></td></tr>
+                <tr><th scope="row">Estimated Total</th><td><strong id="ai-total-cost" style="color:var(--brand-dark);"></strong></td></tr>
+                <tr><th scope="row">Urgency &amp; Safety Tip</th><td id="ai-safety"></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h4 style="margin:0 0 0.45rem;">Possible Solutions</h4>
+          <ul id="ai-solutions-list" style="margin:0 0 1.1rem; padding-inline-start:1.25rem;"></ul>
+
+          <h4 style="margin:0 0 0.55rem;">Top Matched Professionals</h4>
+          <div id="ai-helpers-list" style="display:grid; gap:0.65rem;"></div>
+        </div>
+      </section>
+
+      <section class="card ai-studio-card ai-chat-card">
+        <div class="ai-card-head ai-card-head-split">
+          <div style="display:flex; align-items:center; gap:0.75rem;">
+            <span class="ai-step-num" aria-hidden="true">2</span>
+            <div>
+              <h2>2. AI Follow-Up Chatbot</h2>
+              <p class="hint" style="margin:0; font-size:0.84rem;">Supports English, हिन्दी &amp; मराठी</p>
+            </div>
+          </div>
+          <span class="ai-api-badge" data-i18n="ai_chatbot_mode">Rule-Based Demo Ready for API</span>
+        </div>
+        <p class="hint" style="margin-block:0 0.85rem;">Ask follow-up questions about pricing, arrival times, safety precautions, or warranty.</p>
+
+        <div id="ai-chat-log" class="chat-messages ai-chat-canvas">
+          <div class="chat-bubble">
+            <span data-i18n="ai_welcome">Hello! Ask me anything about your home repair cost, safety steps, or how soon a helper can arrive.</span>
+          </div>
+        </div>
+
+        <form id="ai-chat-form" enctype="multipart/form-data" class="ai-chat-composer">
+          <div id="ai-chat-attachments" class="ai-chat-attach-row">
+            <label for="ai-chat-photo" class="btn btn-outline btn-sm ai-chip-btn">
+              <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+              Upload Photo
+              <input type="file" id="ai-chat-photo" name="image" accept="image/png,image/jpeg,image/webp" class="visually-hidden">
+            </label>
+            <button type="button" class="btn btn-outline btn-sm ai-chip-btn" id="ai-chat-link-toggle" aria-expanded="false" aria-controls="ai-chat-link-wrap">
+              <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+              Attach Link
+            </button>
+            <span id="ai-chat-photo-name" class="hint"></span>
+          </div>
+
+          <div id="ai-chat-link-wrap" hidden>
+            <label for="ai-chat-link" class="visually-hidden">Attach image or reference URL</label>
+            <input type="url" id="ai-chat-link" name="link_url" placeholder="https://example.com/photo-or-appliance-link" class="ai-chat-url-input">
+          </div>
+
+          <div class="ai-chat-input-bar">
+            <label for="ai-chat-input" class="visually-hidden">Ask a follow-up question</label>
+            <input type="text" id="ai-chat-input" name="question" placeholder="Ask about your issue, upload a photo, or attach a link...">
+            <button type="button" class="icon-btn ai-mic-pill" id="ai-chat-mic" aria-label="Voice input with microphone" aria-pressed="false" title="Speak your question">
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+            </button>
+            <button type="submit" class="btn btn-hc-gradient ai-ask-btn">Ask AI</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/ai_assistant.js') }}"></script>
+{% endblock %}

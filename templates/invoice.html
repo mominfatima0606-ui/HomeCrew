@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Invoice {{ invoice.invoice_number }}{% endblock %}
+
+{% block content %}
+<div class="container section-sm" style="max-inline-size:840px;">
+  <div class="no-print" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-block-end:1rem;">
+    <a href="{{ url_for('booking.booking_detail', booking_id=booking.id) }}" class="btn btn-outline btn-sm">&larr; Back to Booking</a>
+    <div style="display:flex; gap:0.5rem;">
+      <button type="button" class="btn btn-outline btn-sm" id="print-invoice-btn">Print Invoice</button>
+      <a href="{{ url_for('payment.download_invoice_pdf', invoice_id=invoice.id) }}" class="btn btn-primary btn-sm">Download Invoice PDF</a>
+    </div>
+  </div>
+
+  <article class="card invoice-sheet" style="padding:2rem;">
+    <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:1rem; padding-block-end:1.25rem; border-block-end:2px solid var(--brand);">
+      <div>
+        <h1 style="margin:0; color:var(--brand); font-size:1.65rem;">HomeCrew Tax Invoice &amp; Receipt</h1>
+        <p class="hint" style="margin:0.2rem 0 0;">AI-Powered Home Services Marketplace</p>
+      </div>
+      <div style="text-align:end;">
+        <strong style="font-size:1.1rem;">{{ invoice.invoice_number }}</strong>
+        <div class="hint">Generated: {{ invoice.generated_at.strftime('%d %b %Y, %I:%M %p') }}</div>
+      </div>
+    </div>
+
+    <div class="form-grid-2" style="margin-block:1.25rem;">
+      <div>
+        <h2 style="font-size:1rem; margin:0 0 0.4rem;">Customer Details</h2>
+        <p style="margin:0;"><strong>{{ booking.customer.full_name }}</strong></p>
+        <p style="margin:0.15rem 0;" class="hint">{{ booking.customer.email }} &bull; {{ booking.customer.phone }}</p>
+        <p style="margin:0.15rem 0;" class="hint">{{ booking.service_address }}</p>
+      </div>
+      <div>
+        <h2 style="font-size:1rem; margin:0 0 0.4rem;">Service &amp; Helper Details</h2>
+        <p style="margin:0;"><strong>Booking ID:</strong> {{ booking.booking_code }}</p>
+        <p style="margin:0.15rem 0;"><strong>Service:</strong> {{ booking.service_category.name }}</p>
+        <p style="margin:0.15rem 0;"><strong>Helper:</strong> {{ booking.helper.user.full_name }} (ID #{{ booking.helper.id }})</p>
+        <p style="margin:0.15rem 0;"><strong>Booking Date:</strong> {{ booking.scheduled_date }} {{ booking.scheduled_time }}</p>
+      </div>
+    </div>
+
+    <div class="table-wrap" style="margin-block-end:1.25rem;">
+      <table>
+        <thead>
+          <tr><th scope="col">Charge Description</th><th scope="col" style="text-align:end;">Amount (₹)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Labour Charges</td><td style="text-align:end;">₹{{ "%.2f"|format(invoice.labour_charges) }}</td></tr>
+          <tr><td>Material Costs</td><td style="text-align:end;">₹{{ "%.2f"|format(invoice.material_costs) }}</td></tr>
+          <tr><td>Additional Charges</td><td style="text-align:end;">₹{{ "%.2f"|format(invoice.additional_charges) }}</td></tr>
+          <tr><td>Platform / Service Fee</td><td style="text-align:end;">₹{{ "%.2f"|format(invoice.platform_fee) }}</td></tr>
+          <tr><td>Taxes (GST)</td><td style="text-align:end;">₹{{ "%.2f"|format(invoice.tax_amount) }}</td></tr>
+          {% if invoice.discount_amount > 0 %}
+            <tr><td>Discount</td><td style="text-align:end; color:var(--success);">-₹{{ "%.2f"|format(invoice.discount_amount) }}</td></tr>
+          {% endif %}
+          <tr style="background:var(--brand-soft);">
+            <td><strong>Total Amount</strong></td>
+            <td style="text-align:end;"><strong style="font-size:1.15rem;">₹{{ "%.2f"|format(invoice.total_amount) }}</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:1rem; align-items:center;">
+      <div>
+        <strong>Payment Mode:</strong> {{ booking.payment.payment_mode if booking.payment else 'N/A' }} &bull;
+        <strong>Payment Status:</strong>
+        <span class="badge {{ 'badge-success' if booking.payment and booking.payment.payment_status == 'Paid' else 'badge-warning' }}">
+          {{ booking.payment.payment_status if booking.payment else 'Unpaid' }}
+        </span>
+        {% if booking.payment and booking.payment.transaction_ref %}
+          <div class="hint" style="margin-block-start:0.25rem;">Transaction Ref: <code>{{ booking.payment.transaction_ref }}</code></div>
+        {% endif %}
+      </div>
+      {% if invoice.notes %}
+        <p class="hint" style="margin:0;"><strong>Notes:</strong> {{ invoice.notes }}</p>
+      {% endif %}
+    </div>
+  </article>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.getElementById('print-invoice-btn')?.addEventListener('click', () => window.print());
+</script>
+{% endblock %}

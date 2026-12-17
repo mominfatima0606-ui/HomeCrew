@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Booking History{% endblock %}
+
+{% block content %}
+<div class="container section-sm">
+  <div class="hc-showcase-card" style="margin-block-end:1.25rem;">
+    <div class="hc-page-banner">
+      <div>
+        <h1>Booking History</h1>
+        <p>Filter your bookings, inspect details, track status, and download invoices.</p>
+      </div>
+      {% if g.user.role == 'customer' %}
+        <a href="{{ url_for('booking.create_booking') }}" class="btn btn-outline btn-sm" style="background:#ffffff; color:#0f766e; border-radius:999px; padding-inline:1.1rem; font-weight:700;">+ Book a Service</a>
+      {% endif %}
+    </div>
+
+    <div style="padding:1rem 1.35rem; background:#f8fafc; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.85rem;">
+      <div class="filter-pills">
+        {% for st in ['All', 'Pending', 'Accepted', 'In Progress', 'Completed', 'Cancelled'] %}
+          <a href="{{ url_for('booking.booking_history', status=st, q=search_q) }}" class="pill-link {{ 'active' if status_filter == st else '' }}">{{ st }}</a>
+        {% endfor %}
+      </div>
+
+      <search>
+        <form action="{{ url_for('booking.booking_history') }}" method="GET" style="display:flex; gap:0.45rem; align-items:center;">
+          <input type="hidden" name="status" value="{{ status_filter }}">
+          <label for="hist-q" class="visually-hidden">Search booking history</label>
+          <input type="search" id="hist-q" name="q" value="{{ search_q }}" placeholder="Booking ID or helper..." style="padding:0.5rem 0.85rem; border:1px solid #cbd5e1; border-radius:12px; background:#fff;">
+          <button type="submit" class="btn btn-primary btn-sm" style="border-radius:12px; background:linear-gradient(135deg,#0f766e 0%,#0ea5e9 100%);">Search</button>
+        </form>
+      </search>
+    </div>
+  </div>
+
+  <div class="hc-showcase-card">
+    <div class="table-wrap" style="border:none; border-radius:0;">
+      <table>
+        <thead style="background:linear-gradient(135deg,#f0fdfa 0%,#f0f9ff 100%);">
+          <tr>
+            <th scope="col">Booking ID</th>
+            <th scope="col">Service Category</th>
+            <th scope="col">Helper</th>
+            <th scope="col">Schedule</th>
+            <th scope="col">Amount</th>
+            <th scope="col">Payment</th>
+            <th scope="col">Status</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for b in bookings %}
+            <tr>
+              <td><strong style="color:#0f766e;">{{ b.booking_code }}</strong></td>
+              <td>{{ b.service_category.name }}</td>
+              <td>
+                <div style="display:flex; align-items:center; gap:0.55rem;">
+                  <img src="{{ b.helper.user.profile_picture }}" alt="{{ b.helper.user.full_name }}" class="avatar" width="32" height="32">
+                  <span>{{ b.helper.user.full_name }}</span>
+                </div>
+              </td>
+              <td>{{ b.scheduled_date|format_dmy }}<br><span class="hint" style="font-size:0.78rem;">{{ b.scheduled_time }}</span></td>
+              <td><strong>₹{{ "%.2f"|format(b.invoice.total_amount if b.invoice else b.estimated_amount) }}</strong></td>
+              <td>
+                <span class="badge {{ 'badge-success' if b.payment and b.payment.payment_status == 'Paid' else 'badge-warning' }}">
+                  {{ b.payment.payment_status if b.payment else 'Unpaid' }}
+                </span>
+              </td>
+              <td>
+                <span class="badge {{ 'badge-success' if b.status == 'Completed' else ('badge-danger' if b.status in ('Cancelled','Rejected') else 'badge-info') }}">
+                  {{ b.status }}
+                </span>
+              </td>
+              <td>
+                <div style="display:flex; flex-wrap:wrap; gap:0.35rem;">
+                  <a href="{{ url_for('booking.booking_detail', booking_id=b.id) }}" class="btn btn-outline btn-sm" style="border-radius:10px;">Details</a>
+                  <a href="{{ url_for('booking.booking_track_details', booking_id=b.id) }}" class="btn btn-outline btn-sm" style="border-radius:10px;">Track</a>
+                  {% if b.invoice %}
+                    <a href="{{ url_for('payment.view_invoice', invoice_id=b.invoice.id) }}" class="btn btn-primary btn-sm" style="border-radius:10px; background:linear-gradient(135deg,#0f766e 0%,#0ea5e9 100%);">Invoice</a>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="8" class="hint" style="text-align:center; padding:2rem;">No bookings found for this filter.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

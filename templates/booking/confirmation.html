@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Booking Confirmed{% endblock %}
+
+{% block content %}
+<div class="container section" style="max-inline-size:700px;">
+  <div class="hc-showcase-card" style="text-align:center;">
+    <div class="hc-page-banner" style="justify-content:center; text-align:center; padding-block:2rem;">
+      <div>
+        <span style="display:inline-flex; align-items:center; gap:0.4rem; background:rgba(255,255,255,0.2); padding:0.35rem 1rem; border-radius:999px; font-weight:700; font-size:0.86rem; border:1px solid rgba(255,255,255,0.35);">✓ Booking Confirmed</span>
+        <h1 style="margin:0.75rem 0 0.25rem; font-size:2rem;">{{ booking.booking_code }}</h1>
+        <p style="margin:0;">Your request has been sent to <strong>{{ booking.helper.user.full_name }}</strong>.</p>
+      </div>
+    </div>
+
+    <div style="padding:1.75rem;">
+      <div class="hc-otp-vault">
+        <span style="display:block; font-size:0.84rem; font-weight:800; color:#b45309; letter-spacing:0.06em;">SERVICE VERIFICATION OTP</span>
+        <strong style="font-size:2rem; letter-spacing:0.28em; color:#0f172a; font-family:'Outfit', var(--font-sans);">{{ booking.start_otp }}</strong>
+        <p class="hint" style="margin:0.25rem 0 0;">Share this 4-digit OTP with your helper when they arrive to begin work.</p>
+      </div>
+
+      <div class="table-wrap" style="text-align:start; margin-block:1.35rem; border-radius:16px;">
+        <table>
+          <tbody>
+            <tr><th scope="row">Service</th><td><strong>{{ booking.service_category.name }}</strong></td></tr>
+            <tr>
+              <th scope="row">Helper</th>
+              <td>
+                <div style="display:flex; align-items:center; gap:0.55rem;">
+                  <img src="{{ booking.helper.user.profile_picture }}" alt="{{ booking.helper.user.full_name }}" class="avatar" width="32" height="32">
+                  <span>{{ booking.helper.user.full_name }} ({{ booking.helper.user.phone }})</span>
+                </div>
+              </td>
+            </tr>
+            <tr><th scope="row">Scheduled</th><td>{{ booking.scheduled_date|format_dmy }} &mdash; {{ booking.scheduled_time }}</td></tr>
+            <tr><th scope="row">Address</th><td>{{ booking.service_address }}</td></tr>
+            <tr>
+              <th scope="row">Estimated Charge</th>
+              <td>
+                <strong style="color:#0f766e;">₹{{ "%.2f"|format(booking.estimated_amount) }}</strong>
+                {% if booking.budget_min and booking.budget_max %}
+                  <span class="hint">(Budget Range: ₹{{ booking.budget_min|int }}–₹{{ booking.budget_max|int }})</span>
+                {% endif %}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div style="background:linear-gradient(135deg,#f0fdfa 0%,#f0f9ff 100%); border:1px solid #99f6e4; border-radius:16px; padding:1rem 1.25rem; margin-block-end:1.5rem; text-align:start;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+          <div>
+            <strong style="display:block; font-size:1rem; color:#0f766e;">Payment Options</strong>
+            <span class="hint">UPI, QR Code, Credit/Debit Card, Net Banking, or Cash &bull; Status: <strong>{{ booking.payment.payment_status if booking.payment else 'Unpaid' }}</strong></span>
+          </div>
+          <a href="{{ url_for('payment.pay_booking', booking_id=booking.id) }}" class="btn btn-accent" style="border-radius:12px;">Proceed to Payment (₹{{ "%.2f"|format(booking.estimated_amount) }})</a>
+        </div>
+      </div>
+
+      <div style="display:flex; flex-wrap:wrap; gap:0.75rem; justify-content:center;">
+        <a href="{{ url_for('booking.booking_detail', booking_id=booking.id) }}" class="btn btn-primary" style="border-radius:14px; background:linear-gradient(135deg,#0f766e 0%,#0ea5e9 100%);">View Booking Details</a>
+        <a href="{{ url_for('tracking.track_booking', booking_id=booking.id) }}" class="btn btn-outline" style="border-radius:14px;">Track Helper on Map</a>
+        <a href="{{ url_for('chat.chat_view', booking_id=booking.id) }}" class="btn btn-outline" style="border-radius:14px;">Message Helper</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

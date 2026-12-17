@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Booking {{ booking.booking_code }}{% endblock %}
+
+{% block content %}
+<div class="container section-sm" style="max-inline-size:940px;">
+  <div class="hc-showcase-card" style="margin-block-end:1.25rem;">
+    <div class="hc-page-banner">
+      <div>
+        <h1>Booking {{ booking.booking_code }}</h1>
+        <p>{{ booking.service_category.name }} &bull; Scheduled {{ booking.scheduled_date|format_dmy }} ({{ booking.scheduled_time }})</p>
+      </div>
+      <div style="display:flex; align-items:center; gap:0.55rem; flex-wrap:wrap;">
+        <span style="background:rgba(255,255,255,0.2); border:1px solid rgba(255,255,255,0.35); padding:0.35rem 0.85rem; border-radius:999px; font-weight:800; font-size:0.88rem;">
+          OTP: {{ booking.start_otp }}
+        </span>
+        <span style="background:#ffffff; color:#0f766e; padding:0.35rem 0.9rem; border-radius:999px; font-weight:800; font-size:0.88rem;">
+          {{ booking.status }}
+        </span>
+      </div>
+    </div>
+
+    <div style="padding:1rem 1.5rem; display:flex; flex-wrap:wrap; gap:0.65rem; background:#f8fafc;">
+      <a href="{{ url_for('tracking.track_booking', booking_id=booking.id) }}" class="btn btn-primary btn-sm" style="border-radius:12px; background:linear-gradient(135deg,#0f766e 0%,#0ea5e9 100%);">Live Map Tracking</a>
+      <a href="{{ url_for('booking.booking_track_details', booking_id=booking.id) }}" class="btn btn-outline btn-sm" id="btn-track-details" style="border-radius:12px;">Track Details</a>
+      <a href="{{ url_for('chat.chat_view', booking_id=booking.id) }}" class="btn btn-outline btn-sm" style="border-radius:12px;">In-App Chat</a>
+      {% if booking.invoice %}
+        <a href="{{ url_for('payment.view_invoice', invoice_id=booking.invoice.id) }}" class="btn btn-outline btn-sm" style="border-radius:12px;">View Invoice</a>
+      {% endif %}
+      {% if g.user.role == 'customer' and (not booking.payment or booking.payment.payment_status != 'Paid') and booking.status in ('Accepted', 'On the Way', 'Arriving', 'In Progress', 'Completed') %}
+        <a href="{{ url_for('payment.pay_booking', booking_id=booking.id) }}" class="btn btn-accent btn-sm" style="border-radius:12px;">Pay / Choose Payment Mode</a>
+      {% endif %}
+      {% if booking.status not in ('Completed', 'Cancelled', 'Rejected') %}
+        <button type="button" class="btn btn-danger btn-sm" style="margin-inline-start:auto; border-radius:12px;" command="show-modal" commandfor="cancel-booking-dialog">Cancel Booking</button>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if booking.status not in ('Completed', 'Cancelled', 'Rejected') %}
+    <dialog id="cancel-booking-dialog" closedby="any" style="border:1px solid var(--border); border-radius:18px; padding:1.5rem; max-inline-size:480px; inline-size:92vw; box-shadow:0 24px 60px rgba(15,23,42,0.24);">
+      <h2 style="margin-block-start:0; font-size:1.2rem;">Confirm Booking Cancellation</h2>
+      <form action="{{ url_for('booking.cancel_booking', booking_id=booking.id) }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="confirm_cancel_required" value="1">
+        <label style="display:flex; align-items:flex-start; gap:0.55rem; margin-block:0 1rem; color:var(--ink); font-weight:500; cursor:pointer;">
+          <input type="checkbox" id="cancel-confirm-checkbox" name="confirm_cancel" value="1" required style="inline-size:18px; block-size:18px; margin-block-start:0.15rem; flex-shrink:0;">
+          <span>Are you sure you want to cancel booking <strong>{{ booking.booking_code }}</strong> with {{ booking.helper.user.full_name }}?</span>
+        </label>
+        <div class="field" style="margin-block-end:1rem;">
+          <label for="cancel-reason-input">Reason for Cancellation *</label>
+          <textarea id="cancel-reason-input" name="cancellation_reason" rows="3" required placeholder="Write the reason for cancelling this booking..."></textarea>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:0.65rem; flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline btn-sm" command="close" commandfor="cancel-booking-dialog">Keep Booking</button>
+          <button type="submit" class="btn btn-danger btn-sm">Confirm Cancel Booking</button>
+        </div>
+      </form>
+    </dialog>
+  {% endif %}
+
+  <div class="form-grid-2" style="margin-block-end:1.25rem;">
+    <section class="hc-showcase-card" style="padding:1.35rem;">
+      <h2 style="margin-block-start:0; font-size:1.15rem; color:#0f766e;">Service &amp; Problem Details</h2>
+      <p><strong>Description:</strong> {{ booking.problem_description }}</p>
+      <p><strong>Address:</strong> {{ booking.service_address }}</p>
+      <p><strong>Estimated Base Charge:</strong> ₹{{ "%.2f"|format(booking.estimated_amount) }}</p>
+      {% if booking.rejection_reason %}
+        <p class="badge badge-danger">Rejection Reason: {{ booking.rejection_reason }}</p>
+      {% endif %}
+      {% if booking.cancellation_reason %}
+        <p class="badge badge-danger">Cancellation Reason: {{ booking.cancellation_reason }}</p>
+      {% endif %}
+      {% if booking.problem_photo %}
+        <img src="{{ booking.problem_photo }}" alt="Problem photo" style="max-inline-size:260px; border-radius:14px; margin-block-start:0.5rem;">
+      {% endif %}
+    </section>
+
+    <section class="hc-showcase-card" style="padding:1.35rem;">
+      <h2 style="margin-block-start:0; font-size:1.15rem; color:#0f766e;">Participants &amp; Payment</h2>
+      <div style="display:flex; align-items:center; gap:0.7rem; margin-block-end:0.75rem; padding:0.6rem; border-radius:12px; background:#f8fafc;">
+        <img src="{{ booking.customer.profile_picture }}" alt="{{ booking.customer.full_name }}" class="avatar" width="40" height="40">
+        <div>
+          <strong style="display:block; font-size:0.94rem;">{{ booking.customer.full_name }}</strong>
+          <span class="hint" style="font-size:0.8rem;">Customer &bull; {{ booking.customer.phone }}</span>
+        </div>
+      </div>
+      <div style="display:flex; align-items:center; gap:0.7rem; margin-block-end:0.9rem; padding:0.6rem; border-radius:12px; background:#f0fdfa;">
+        <img src="{{ booking.helper.user.profile_picture }}" alt="{{ booking.helper.user.full_name }}" class="avatar" width="40" height="40">
+        <div>
+          <strong style="display:block; font-size:0.94rem;"><a href="{{ url_for('main.helper_detail', helper_id=booking.helper.id) }}">{{ booking.helper.user.full_name }}</a></strong>
+          <span class="hint" style="font-size:0.8rem;">Assigned Pro &bull; {{ booking.helper.user.phone }}</span>
+        </div>
+      </div>
+      {% if booking.payment %}
+        <p style="margin:0.35rem 0;"><strong>Payment Mode:</strong> {{ booking.payment.payment_mode }}</p>
+        <p style="margin:0.35rem 0;"><strong>Payment Status:</strong> <span class="badge {{ 'badge-success' if booking.payment.payment_status == 'Paid' else 'badge-warning' }}">{{ booking.payment.payment_status }}</span></p>
+        <p style="margin:0.35rem 0 0;"><strong>Total Amount:</strong> <strong style="color:#0f766e;">₹{{ "%.2f"|format(booking.payment.amount) }}</strong></p>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

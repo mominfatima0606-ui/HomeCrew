@@ -1,0 +1,479 @@
+{% extends "base.html" %}
+{% block title %}Helper Dashboard{% endblock %}
+
+{% block content %}
+<div class="dash-page-bg">
+<div class="container dashboard-shell">
+  <aside class="sidebar hc-sidebar" aria-label="Helper Navigation">
+    <div class="hc-sidebar-profile">
+      <div class="hc-avatar-ring">
+        <img src="{{ g.user.profile_picture }}" alt="{{ g.user.full_name }}" class="avatar" width="48" height="48">
+      </div>
+      <div style="min-inline-size:0;">
+        <strong style="display:block; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ g.user.full_name }}</strong>
+        <span class="hc-role-pill {{ 'verified' if hp.verification_status == 'verified' else 'pending' }}">
+          {{ hp.verification_status|title }} Helper
+        </span>
+      </div>
+    </div>
+
+    <form action="{{ url_for('helper.toggle_online') }}" method="POST" style="margin-block:0.9rem 0.25rem;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn {{ 'btn-hc-gradient' if hp.is_online else 'btn-outline' }} btn-sm" style="inline-size:100%; border-radius:12px;">
+        <span class="status-dot {{ 'online' if hp.is_online else 'offline' }}"></span>
+        {{ 'Online (Accepting Jobs)' if hp.is_online else 'Offline (Click to Go Online)' }}
+      </button>
+    </form>
+
+    <ul class="sidebar-nav" id="helper-sidebar-nav">
+      <li><a href="#requests" data-helper-tab="requests" class="active"><span class="sb-ico" aria-hidden="true">📥</span> Booking Requests ({{ pending_requests|length }})</a></li>
+      <li><a href="#upcoming" data-helper-tab="upcoming"><span class="sb-ico" aria-hidden="true">🛠️</span> Upcoming &amp; Active Jobs ({{ upcoming_jobs|length }})</a></li>
+      <li><a href="#earnings" data-helper-tab="earnings"><span class="sb-ico" aria-hidden="true">💰</span> Earnings &amp; Payouts</a></li>
+      <li><a href="#reviews" data-helper-tab="reviews"><span class="sb-ico" aria-hidden="true">⭐</span> Ratings &amp; Reviews ({{ reviews|length }})</a></li>
+      <li><a href="#history" data-helper-tab="history"><span class="sb-ico" aria-hidden="true">📋</span> Booking History ({{ history_jobs|length }})</a></li>
+      <li><a href="#profile" data-helper-tab="profile"><span class="sb-ico" aria-hidden="true">⚙️</span> Profile, Charges &amp; Hours</a></li>
+      <li><a href="#documents" data-helper-tab="documents"><span class="sb-ico" aria-hidden="true">📄</span> Verification Documents</a></li>
+      <li><a href="{{ url_for('chat.chat_view') }}"><span class="sb-ico" aria-hidden="true">💬</span> Messages</a></li>
+    </ul>
+  </aside>
+
+  <div class="dashboard-main">
+    <header class="dash-welcome-banner">
+      <div>
+        <span class="dash-eyebrow">HomeCrew Pro Workspace</span>
+        <h1>Helper Operations Center</h1>
+        <p class="hint" style="margin:0.25rem 0 0;">
+          {{ hp.primary_category.name }} &bull; {{ hp.service_location }} &bull; Rate: {{ hp|format_rate }}
+        </p>
+      </div>
+      <a href="{{ url_for('main.helper_detail', helper_id=hp.id) }}" class="btn btn-outline btn-sm dash-ai-btn">View Public Profile</a>
+    </header>
+
+    <div class="kpi-grid">
+      <div class="kpi-card hc-kpi-card hc-kpi-amber"><span>Pending Requests</span><strong>{{ pending_requests|length }}</strong></div>
+      <div class="kpi-card hc-kpi-card hc-kpi-teal"><span>Active Jobs</span><strong>{{ upcoming_jobs|length }}</strong></div>
+      <div class="kpi-card hc-kpi-card hc-kpi-emerald"><span>Paid Earnings</span><strong>₹{{ "%.0f"|format(total_earnings) }}</strong></div>
+      <div class="kpi-card hc-kpi-card hc-kpi-sky"><span>Rating</span><strong>★ {{ "%.1f"|format(hp.avg_rating) }}</strong></div>
+    </div>
+
+    <section id="requests" class="card hc-panel-card" data-helper-panel="requests">
+      <div class="hc-panel-head">
+        <h2 style="margin:0;">Incoming Booking Requests</h2>
+        <p class="hint" style="margin:0.2rem 0 0; font-size:0.88rem;">Review customer details and accept or decline new service requests.</p>
+      </div>
+      {% if pending_requests %}
+        <div class="hp-list-stack">
+          {% for b in pending_requests %}
+            <article class="hp-job-card">
+              <div class="hp-job-head">
+                <div>
+                  <strong class="hp-job-code">{{ b.booking_code }} &mdash; {{ b.service_category.name }}</strong>
+                  <div class="hint">Customer: {{ b.customer.full_name }} ({{ b.customer.phone }})</div>
+                </div>
+                <span class="badge badge-warning">{{ b.scheduled_date }} at {{ b.scheduled_time }}</span>
+              </div>
+              <p class="hp-job-desc">{{ b.problem_description }}</p>
+              <p class="hint" style="margin:0 0 0.75rem;">Address: {{ b.service_address }}</p>
+              {% if b.problem_photo %}
+                <img src="{{ b.problem_photo }}" alt="Customer problem photo" style="max-inline-size:200px; border-radius:12px; border:1px solid #ccfbf1; margin-block-end:0.75rem;">
+              {% endif %}
+              <div class="hp-job-actions">
+                <form action="{{ url_for('helper.booking_action', booking_id=b.id) }}" method="POST" style="margin:0;">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="action" value="accept">
+                  <button type="submit" class="btn btn-hc-gradient btn-sm">Accept Booking</button>
+                </form>
+
+                <form action="{{ url_for('helper.booking_action', booking_id=b.id) }}" method="POST" style="display:flex; gap:0.4rem; margin:0; flex-wrap:wrap;">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="action" value="reject">
+                  <input type="text" name="rejection_reason" placeholder="Reason (optional)" class="hp-inline-input">
+                  <button type="submit" class="btn btn-danger btn-sm">Reject</button>
+                </form>
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="hp-empty-box">
+          <p class="hint" style="margin:0;">No pending booking requests at the moment.</p>
+        </div>
+      {% endif %}
+    </section>
+
+    <section id="upcoming" class="card hc-panel-card" data-helper-panel="upcoming" hidden>
+      <div class="hc-panel-head">
+        <h2 style="margin:0;">Upcoming &amp; Active Jobs</h2>
+        <p class="hint" style="margin:0.2rem 0 0; font-size:0.88rem;">Update live arrival status, track location, chat with customers, or complete and bill a job.</p>
+      </div>
+      {% if upcoming_jobs %}
+        <div class="hp-list-stack">
+          {% for b in upcoming_jobs %}
+            <article class="hp-job-card">
+              <div class="hp-job-head">
+                <div>
+                  <strong class="hp-job-code">{{ b.booking_code }} &mdash; {{ b.customer.full_name }}</strong>
+                  <div class="hint">{{ b.customer.phone }} &bull; {{ b.service_address }}</div>
+                </div>
+                <span class="hp-status-pill">{{ b.status }}</span>
+              </div>
+              <p class="hp-job-desc">{{ b.problem_description }}</p>
+
+              <div class="hp-job-actions">
+                <div class="hp-stage-btns">
+                  {% for st in ['On the Way', 'Arriving', 'In Progress'] %}
+                    <form action="{{ url_for('helper.update_job_status', booking_id=b.id) }}" method="POST" style="margin:0;">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <input type="hidden" name="status" value="{{ st }}">
+                      <button type="submit" class="btn {{ 'btn-hc-gradient' if b.status == st else 'btn-outline hp-stage-btn' }} btn-sm">{{ st }}</button>
+                    </form>
+                  {% endfor %}
+                </div>
+
+                <div class="hp-util-btns">
+                  <button type="button" class="btn btn-accent btn-sm" command="show-modal" commandfor="complete-modal-{{ b.id }}">Complete &amp; Generate Bill</button>
+                  <a href="{{ url_for('tracking.track_booking', booking_id=b.id) }}" class="btn btn-outline btn-sm hp-stage-btn">Live Map</a>
+                  <a href="{{ url_for('chat.chat_view', booking_id=b.id) }}" class="btn btn-outline btn-sm hp-stage-btn">Chat</a>
+                </div>
+              </div>
+
+              <dialog id="complete-modal-{{ b.id }}" closedby="any" aria-labelledby="complete-title-{{ b.id }}">
+                <h1 id="complete-title-{{ b.id }}" style="font-size:1.3rem; margin:0 0 0.75rem;">Complete Job &amp; Generate Invoice ({{ b.booking_code }})</h1>
+                <form action="{{ url_for('helper.update_job_status', booking_id=b.id) }}" method="POST">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="status" value="Completed">
+                  <div class="form-grid-2">
+                    <div class="field">
+                      <label for="lab-{{ b.id }}">Labour Charges (₹)</label>
+                      <input type="text" inputmode="decimal" id="lab-{{ b.id }}" name="labour_charges" value="{{ b.estimated_amount|int }}" required>
+                    </div>
+                    <div class="field">
+                      <label for="mat-{{ b.id }}">Material Costs (₹)</label>
+                      <input type="text" inputmode="decimal" id="mat-{{ b.id }}" name="material_costs" value="0">
+                    </div>
+                    <div class="field">
+                      <label for="add-{{ b.id }}">Additional Charges (₹)</label>
+                      <input type="text" inputmode="decimal" id="add-{{ b.id }}" name="additional_charges" value="0">
+                    </div>
+                    <div class="field">
+                      <label for="disc-{{ b.id }}">Discount (₹)</label>
+                      <input type="text" inputmode="decimal" id="disc-{{ b.id }}" name="discount_amount" value="0">
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label for="notes-{{ b.id }}">Work Summary / Invoice Notes</label>
+                    <textarea id="notes-{{ b.id }}" name="invoice_notes" placeholder="Parts replaced or work performed..."></textarea>
+                  </div>
+                  <div style="display:flex; gap:0.6rem; justify-content:flex-end;">
+                    <button type="button" class="btn btn-outline" command="close" commandfor="complete-modal-{{ b.id }}">Cancel</button>
+                    <button type="submit" class="btn btn-hc-gradient">Complete Job &amp; Issue PDF Bill</button>
+                  </div>
+                </form>
+              </dialog>
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="hp-empty-box">
+          <p class="hint" style="margin:0;">No active jobs scheduled right now.</p>
+        </div>
+      {% endif %}
+    </section>
+
+    <section id="earnings" class="card hc-panel-card" data-helper-panel="earnings" hidden>
+      <div class="hc-panel-head">
+        <h2 style="margin:0;">Earnings &amp; QR Code</h2>
+        <p class="hint" style="margin:0.2rem 0 0; font-size:0.88rem;">Track payouts, completion performance, and share your HomeCrew verification QR.</p>
+      </div>
+      <div class="hp-earnings-layout">
+        <div class="hp-earnings-stats">
+          <div class="hp-earn-tile hp-earn-paid">
+            <span>Paid Earnings</span>
+            <strong>₹{{ "%.2f"|format(total_earnings) }}</strong>
+          </div>
+          <div class="hp-earn-tile hp-earn-pending">
+            <span>Pending / Unpaid</span>
+            <strong>₹{{ "%.2f"|format(pending_earnings) }}</strong>
+          </div>
+          <div class="hp-earn-tile">
+            <span>Completed Jobs</span>
+            <strong>{{ hp.completed_jobs }}</strong>
+          </div>
+          <div class="hp-earn-tile">
+            <span>Completion Rate</span>
+            <strong>{{ hp.completion_rate }}%</strong>
+          </div>
+        </div>
+        {% if hp.qr_code_path %}
+          <div class="hp-qr-showcase">
+            <img src="{{ hp.qr_code_path }}" alt="Your Helper QR Code">
+            <strong>Your Unique HomeCrew QR</strong>
+            <span class="hint" style="font-size:0.8rem;">Customers scan this to confirm helper ID &amp; billing.</span>
+          </div>
+        {% endif %}
+      </div>
+    </section>
+
+    <section id="reviews" class="card hc-panel-card" data-helper-panel="reviews" hidden>
+      <div class="hc-panel-head">
+        <h2 style="margin:0;">Ratings &amp; Reviews</h2>
+        <p class="hint" style="margin:0.2rem 0 0; font-size:0.88rem;">Verified customer feedback from completed HomeCrew jobs ({{ reviews|length }}).</p>
+      </div>
+      {% if reviews %}
+        <div class="hp-list-stack">
+          {% for rev in reviews %}
+            <article class="hp-review-item">
+              <div class="hp-review-top">
+                <div style="display:flex; align-items:center; gap:0.65rem;">
+                  <span class="hp-reviewer-badge" aria-hidden="true">{{ rev.customer.full_name[0]|upper }}</span>
+                  <div>
+                    <strong style="display:block; color:#0f172a;">{{ rev.customer.full_name }}</strong>
+                    <span class="hp-star-row" aria-label="{{ rev.rating }} out of 5 stars">
+                      {% for i in range(1, 6) %}
+                        <span class="{{ 'star-filled' if i <= rev.rating else 'star-empty' }}">★</span>
+                      {% endfor %}
+                    </span>
+                  </div>
+                </div>
+                <span class="badge badge-warning">★ {{ rev.rating }} / 5</span>
+              </div>
+              <p style="margin:0.55rem 0 0; color:#334155;">{{ rev.comment }}</p>
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="hp-empty-box">
+          <p class="hint" style="margin:0;">No customer reviews yet.</p>
+        </div>
+      {% endif %}
+    </section>
+
+    <section id="history" class="card hc-panel-card" data-helper-panel="history" hidden>
+      <div class="hc-panel-head">
+        <h2 style="margin:0;">Booking History</h2>
+        <p class="hint" style="margin:0.2rem 0 0; font-size:0.88rem;">Past bookings, invoices, and cash-payment confirmations.</p>
+      </div>
+      <div class="table-wrap hc-table-wrap">
+        <table class="hc-table">
+          <thead>
+            <tr>
+              <th scope="col">Booking ID</th>
+              <th scope="col">Customer</th>
+              <th scope="col">Status</th>
+              <th scope="col">Amount</th>
+              <th scope="col">Payment</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for b in history_jobs %}
+              <tr>
+                <td><strong>{{ b.booking_code }}</strong></td>
+                <td>{{ b.customer.full_name }}</td>
+                <td><span class="badge {{ 'badge-success' if b.status == 'Completed' else 'badge-neutral' }}">{{ b.status }}</span></td>
+                <td><strong>₹{{ "%.2f"|format(b.invoice.total_amount if b.invoice else b.estimated_amount) }}</strong></td>
+                <td><span class="badge {{ 'badge-success' if b.payment and b.payment.payment_status == 'Paid' else 'badge-warning' }}">{{ b.payment.payment_status if b.payment else 'N/A' }}</span></td>
+                <td style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+                  {% if b.invoice %}
+                    <a href="{{ url_for('payment.view_invoice', invoice_id=b.invoice.id) }}" class="btn btn-outline btn-sm hp-stage-btn">Invoice</a>
+                  {% endif %}
+                  {% if b.payment and b.payment.payment_mode == 'Cash' and b.payment.payment_status != 'Paid' %}
+                    <form action="{{ url_for('helper.confirm_cash_payment', booking_id=b.id) }}" method="POST" style="margin:0;">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button type="submit" class="btn btn-hc-gradient btn-sm">Confirm Cash Received</button>
+                    </form>
+                  {% endif %}
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="6" class="hint">No completed or past jobs yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="profile" class="card hc-panel-card" data-helper-panel="profile" hidden>
+      <div class="hc-panel-head">
+        <h2 style="margin:0;">Profile, Services, Charges &amp; Working Hours</h2>
+        <p class="hint" style="margin:0.2rem 0 0; font-size:0.88rem;">Keep your skills, rates, service area, and availability up to date for better AI matches.</p>
+      </div>
+      <form action="{{ url_for('helper.update_profile') }}" method="POST" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="hp-name">Full Name</label>
+            <input type="text" id="hp-name" name="full_name" value="{{ g.user.full_name }}" required>
+          </div>
+          <div class="field">
+            <label for="hp-phone">Phone</label>
+            <input type="tel" id="hp-phone" name="phone" value="{{ g.user.phone }}" required>
+          </div>
+          <div class="field">
+            <label for="hp-cat">Primary Category</label>
+            <select id="hp-cat" name="primary_category_id">
+              {% for cat in categories %}
+                <option value="{{ cat.id }}" {% if cat.id == hp.primary_category_id %}selected{% endif %}>{{ cat.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label for="hp-loc">Service Location</label>
+            <select id="hp-loc" name="service_location">
+              {% for a in areas %}
+                <option value="{{ a }}" {% if a == hp.service_location %}selected{% endif %}>{{ a }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label for="hp-ctype">Charge Type</label>
+            <select id="hp-ctype" name="charge_type">
+              <option value="fixed" {% if hp.charge_type == 'fixed' %}selected{% endif %}>Fixed Rate</option>
+              <option value="hourly" {% if hp.charge_type == 'hourly' %}selected{% endif %}>Hourly Rate</option>
+              <option value="depend_on_work" {% if hp.charge_type == 'depend_on_work' %}selected{% endif %}>Depend on Work</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="hp-charge">Service Charge (₹)</label>
+            <input type="text" inputmode="numeric" id="hp-charge" name="service_charge" value="{{ hp.service_charge|int }}" required>
+          </div>
+          <div class="field">
+            <label for="hp-start">Working Hours Start</label>
+            <input type="time" id="hp-start" name="working_hours_start" value="{{ hp.working_hours_start }}">
+          </div>
+          <div class="field">
+            <label for="hp-end">Working Hours End</label>
+            <input type="time" id="hp-end" name="working_hours_end" value="{{ hp.working_hours_end }}">
+          </div>
+        </div>
+
+        <fieldset class="hp-services-fieldset">
+          <legend>Additional Services Offered</legend>
+          <div class="hp-services-pills">
+            {% for cat in categories %}
+              <label class="hp-service-pill">
+                <input type="checkbox" name="additional_services" value="{{ cat.slug }}" {% if cat.slug in selected_additional %}checked{% endif %}>
+                <span>{{ cat.name }}</span>
+              </label>
+            {% endfor %}
+          </div>
+        </fieldset>
+
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="hp-exp">Experience (Years)</label>
+            <input type="text" inputmode="numeric" id="hp-exp" name="experience_years" value="{{ hp.experience_years }}">
+          </div>
+          <div class="field">
+            <label for="hp-pic">Profile Picture</label>
+            <div class="ai-file-drop">
+              <input type="file" id="hp-pic" name="profile_picture" accept="image/png,image/jpeg,image/webp">
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="hp-skills">Skills</label>
+          <input type="text" id="hp-skills" name="skills" value="{{ hp.skills }}" required>
+        </div>
+        <div class="field">
+          <label for="hp-bio">Bio</label>
+          <textarea id="hp-bio" name="bio">{{ hp.bio }}</textarea>
+        </div>
+
+        <button type="submit" class="btn btn-hc-gradient">Save Helper Settings</button>
+      </form>
+    </section>
+
+    <section id="documents" class="card hc-panel-card" data-helper-panel="documents" hidden>
+      <div class="hc-panel-head">
+        <h2 style="margin:0;">Verification Documents</h2>
+        <p class="hint" style="margin:0.2rem 0 0; font-size:0.88rem;">Upload your government ID and qualification certificate for the HomeCrew Verified badge.</p>
+      </div>
+
+      <div class="hp-doc-status-bar">
+        <span>Current Status:</span>
+        <span class="badge {{ 'badge-success' if hp.verification_status == 'verified' else 'badge-warning' }}">{{ hp.verification_status|title }}</span>
+        <span class="hint" style="margin:0;">&mdash; {{ hp.verification_notes }}</span>
+      </div>
+
+      <div class="form-grid-2" style="margin-block-end:1.15rem;">
+        <div class="hp-doc-card">
+          <strong>Government ID</strong>
+          {% if hp.gov_id_doc %}
+            <a href="{{ hp.gov_id_doc }}" target="_blank" rel="noopener" class="btn btn-outline btn-sm hp-stage-btn">View Uploaded Gov ID</a>
+          {% else %}
+            <span class="hint">Not uploaded yet</span>
+          {% endif %}
+        </div>
+        <div class="hp-doc-card">
+          <strong>Certificate</strong>
+          {% if hp.certificate_doc %}
+            <a href="{{ hp.certificate_doc }}" target="_blank" rel="noopener" class="btn btn-outline btn-sm hp-stage-btn">View Uploaded Certificate</a>
+          {% else %}
+            <span class="hint">Not uploaded yet</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <form action="{{ url_for('helper.upload_documents') }}" method="POST" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="doc-gov">Upload Government ID</label>
+            <div class="ai-file-drop">
+              <input type="file" id="doc-gov" name="gov_id_doc" accept=".png,.jpg,.jpeg,.webp,.pdf">
+            </div>
+          </div>
+          <div class="field">
+            <label for="doc-cert">Upload Certificate / License</label>
+            <div class="ai-file-drop">
+              <input type="file" id="doc-cert" name="certificate_doc" accept=".png,.jpg,.jpeg,.webp,.pdf">
+            </div>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-hc-gradient">Upload Verification Documents</button>
+      </form>
+    </section>
+  </div>
+</div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (() => {
+    const links = document.querySelectorAll('#helper-sidebar-nav a[data-helper-tab]');
+    const panels = document.querySelectorAll('[data-helper-panel]');
+    if (!links.length || !panels.length) return;
+
+    function activateTab(tabId) {
+      let found = false;
+      panels.forEach((p) => {
+        const match = p.dataset.helperPanel === tabId;
+        p.hidden = !match;
+        if (match) found = true;
+      });
+      if (!found && panels[0]) {
+        panels[0].hidden = false;
+        tabId = panels[0].dataset.helperPanel;
+      }
+      links.forEach((a) => {
+        a.classList.toggle('active', a.dataset.helperTab === tabId);
+      });
+    }
+
+    links.forEach((a) => {
+      a.addEventListener('click', (e) => {
+        e.preventDefault();
+        const target = a.dataset.helperTab;
+        activateTab(target);
+        history.replaceState(null, '', `#${target}`);
+      });
+    });
+
+    const initialHash = window.location.hash.replace('#', '');
+    activateTab(initialHash || 'requests');
+  })();
+</script>
+{% endblock %}

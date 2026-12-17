@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+{% block title %}Home Services Marketplace{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="container hero-grid">
+    <div>
+      <p class="hero-greeting" id="hero-time-greeting" data-user-name="{{ g.user.full_name if g.user else '' }}">
+        {% if g.user %}
+          Hello, <span>{{ g.user.full_name }}</span>!
+        {% else %}
+          Welcome to <span>HomeCrew</span>
+        {% endif %}
+      </p>
+      <span class="hero-pill">
+        <span class="status-dot online" aria-hidden="true"></span>
+        <span data-i18n="hero_pill">AI-Powered Home Services</span>
+      </span>
+      <h1 data-i18n="hero_title">Book <span class="hero-h1-gradient">trusted home service</span> professionals <span class="hero-h1-highlight">in minutes</span></h1>
+      <p class="lead" data-i18n="hero_subtitle">
+        Connect with verified plumbers, electricians, cleaners, carpenters, painters, AC technicians, and appliance experts with AI problem detection, live map tracking, and instant PDF invoicing.
+      </p>
+
+      <search>
+        <form action="{{ url_for('main.services') }}" method="GET" class="hero-search" id="hero-search-form">
+          <div class="hero-search-input-wrap">
+            <span class="hero-search-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            </span>
+            <label for="hero-q" class="visually-hidden">Search services, problems, or helpers</label>
+            <input type="search" id="hero-q" name="q" placeholder="Search service or problem..." autocomplete="off" spellcheck="false" enterkeyhint="search" aria-autocomplete="list" aria-controls="hero-search-suggestions" aria-expanded="false">
+            <div id="hero-search-suggestions" class="search-suggestions-list" role="listbox" aria-label="Search suggestions" hidden></div>
+          </div>
+
+          <label for="hero-cat" class="visually-hidden">Category</label>
+          <select id="hero-cat" name="category">
+            <option value="">All Categories</option>
+            {% for cat in categories %}
+              <option value="{{ cat.slug }}">{{ cat.name }}</option>
+            {% endfor %}
+            <option value="other">Other</option>
+          </select>
+
+          <button type="submit" class="btn btn-primary hero-search-btn" data-i18n="btn_search">Find Helpers</button>
+        </form>
+      </search>
+
+      <nav class="hero-category-dock" aria-label="Quick service categories">
+        <a href="{{ url_for('main.services', category='plumbing') }}" class="hero-dock-item">
+          <span class="hero-dock-circle" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+          </span>
+          <span>Plumber</span>
+        </a>
+        <a href="{{ url_for('main.services', category='electrical') }}" class="hero-dock-item">
+          <span class="hero-dock-circle" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          </span>
+          <span>Electrician</span>
+        </a>
+        <a href="{{ url_for('main.services', category='cleaning') }}" class="hero-dock-item">
+          <span class="hero-dock-circle" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+          </span>
+          <span>Cleaner</span>
+        </a>
+        <a href="{{ url_for('main.services', category='carpentry') }}" class="hero-dock-item">
+          <span class="hero-dock-circle" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 12-8.373 8.373a1 1 0 1 1-3-3L12 9"/><path d="m18 15 4-4"/><path d="m21.5 11.5-1.914-1.914A2 2 0 0 1 19 8.172V7l-2.26-2.26a6 6 0 0 0-4.202-1.756L9 2.96l.92.82A6.18 6.18 0 0 1 12 8.4V10l2 2h1.172a2 2 0 0 1 1.414.586L18.5 14.5"/></svg>
+          </span>
+          <span>Carpenter</span>
+        </a>
+        <a href="{{ url_for('main.services', category='ac-repair') }}" class="hero-dock-item">
+          <span class="hero-dock-circle" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="2" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="22"/><path d="m20 16-4-4 4-4"/><path d="m4 8 4 4-4 4"/><path d="m16 4-4 4-4-4"/><path d="m8 20 4-4 4 4"/></svg>
+          </span>
+          <span>AC Repair</span>
+        </a>
+        <a href="{{ url_for('main.services', category='painting') }}" class="hero-dock-item">
+          <span class="hero-dock-circle" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="6" x="2" y="2" rx="2"/><path d="M10 16v-2a2 2 0 0 1 2-2h8a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect width="4" height="6" x="8" y="16" rx="1"/></svg>
+          </span>
+          <span>Painter</span>
+        </a>
+        <a href="{{ url_for('main.services', category='appliance-repair') }}" class="hero-dock-item">
+          <span class="hero-dock-circle" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="20" x="4" y="2" rx="2"/><circle cx="12" cy="14" r="4"/><line x1="8" x2="8.01" y1="6" y2="6"/></svg>
+          </span>
+          <span>Appliances</span>
+        </a>
+      </nav>
+
+      <div class="hero-trust-strip">
+        <span class="hero-trust-item"><strong>✓</strong> Verified Pros</span>
+        <span class="hero-trust-item"><strong>★</strong> 4.8+ Avg Rating</span>
+        <span class="hero-trust-item"><strong>📍</strong> Live Map ETA</span>
+      </div>
+
+      <div class="hero-visual-actions">
+        <a href="{{ url_for('ai.assistant') }}" class="btn btn-primary hero-cta-primary" data-i18n="btn_try_ai">Try AI Problem Detector &rarr;</a>
+        <a href="{{ url_for('auth.register_choice') }}" class="btn btn-outline hero-cta-secondary" data-i18n="btn_get_started">Get Started</a>
+      </div>
+    </div>
+
+    <div class="hero-visual-stage">
+      <span class="hero-3d-orb hero-3d-orb-1" aria-hidden="true"></span>
+      <span class="hero-3d-orb hero-3d-orb-2" aria-hidden="true"></span>
+      <span class="hero-3d-orb hero-3d-orb-3" aria-hidden="true"></span>
+      <span class="hero-3d-sparkle hero-3d-sparkle-1" aria-hidden="true">✦</span>
+      <span class="hero-3d-sparkle hero-3d-sparkle-2" aria-hidden="true">✦</span>
+      <div class="hero-visual-media">
+        <picture>
+          <source srcset="{{ url_for('static', filename='images/homecrew-hero-3d.png') }}" type="image/png">
+          <img src="{{ url_for('static', filename='images/homecrew-hero-themed.jpg') }}" alt="HomeCrew trusted home services team, instant chat, real-time tracking, secure payments, and multilingual support" width="1024" height="908" fetchpriority="high">
+        </picture>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section suggested-helpers-section">
+  <div class="container">
+    <div class="suggested-header-row">
+      <div>
+        <span class="hero-pill" style="margin-block-end:0.55rem;">Top Matched Professionals</span>
+        <h2 style="margin:0 0 0.35rem; font-size:1.75rem;" data-i18n="section_recommended">Suggested Helpers</h2>
+        <p class="hint" style="margin:0;">Ranked by availability, proximity, verified skills, customer ratings, and fair pricing.</p>
+      </div>
+      <a href="{{ url_for('main.services') }}" class="btn btn-primary btn-sm" style="border-radius:999px; padding-inline:1.25rem;">Explore All Helpers &rarr;</a>
+    </div>
+
+    <div class="card-grid-3">
+      {% for item in top_helpers %}
+        {% set h = item.helper %}
+        <article class="card helper-showcase-card">
+          <div class="helper-card-top">
+            <div class="helper-avatar-wrap">
+              <img src="{{ item.user.profile_picture }}" alt="{{ item.user.full_name }}" class="avatar helper-showcase-avatar" width="60" height="60">
+              <span class="helper-avatar-status {{ 'online' if h.is_online else 'offline' }}" title="{{ 'Online' if h.is_online else 'Offline' }}"></span>
+            </div>
+            <div style="min-inline-size:0; flex:1;">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.4rem;">
+                <h3 style="margin:0; font-size:1.06rem; line-height:1.25;">
+                  <a href="{{ url_for('main.helper_detail', helper_id=h.id) }}">{{ item.user.full_name }}</a>
+                </h3>
+                <span class="helper-match-pill">AI {{ item.match_score }}%</span>
+              </div>
+              <div style="display:flex; flex-wrap:wrap; gap:0.35rem; margin-block-start:0.35rem;">
+                <span class="badge badge-info">{{ item.category.name if item.category else '' }}</span>
+                {% if h.verification_status == 'verified' %}
+                  <span class="badge badge-success">✓ Verified</span>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+
+          <div class="helper-stat-strip">
+            <div class="helper-stat-cell">
+              <strong>★ {{ "%.1f"|format(h.avg_rating) }}</strong>
+              <span>{{ h.total_reviews }} reviews</span>
+            </div>
+            <div class="helper-stat-cell">
+              <strong>{{ h.experience_years }} yrs</strong>
+              <span>Experience</span>
+            </div>
+            <div class="helper-stat-cell">
+              <strong>{{ item.distance_km }} km</strong>
+              <span>Distance</span>
+            </div>
+          </div>
+
+          <div class="helper-rate-strip">
+            <div>
+              <span class="hint" style="display:block; font-size:0.72rem; text-transform:uppercase; letter-spacing:0.04em;">Service Rate</span>
+              <strong style="color:#0f766e; font-size:1.04rem;">{{ h|format_rate }}</strong>
+            </div>
+            <span class="badge {{ 'badge-success' if h.is_online else 'badge-neutral' }}">
+              <span class="status-dot {{ 'online' if h.is_online else 'offline' }}"></span>
+              {{ 'Available Now' if h.is_online else 'Offline' }}
+            </span>
+          </div>
+
+          {% if item.reasons %}
+            <div style="display:flex; flex-wrap:wrap; gap:0.35rem; margin-block-end:1rem;">
+              {% for reason in item.reasons[:2] %}
+                <span class="helper-reason-pill">{{ reason }}</span>
+              {% endfor %}
+            </div>
+          {% endif %}
+
+          <div style="display:flex; gap:0.6rem; margin-block-start:auto;">
+            <a href="{{ url_for('main.helper_detail', helper_id=h.id) }}" class="btn btn-outline btn-sm" style="flex:1; border-radius:12px;">View Profile</a>
+            <a href="{{ url_for('booking.create_booking', helper_id=h.id) }}" class="btn btn-primary btn-sm" style="flex:1; border-radius:12px; background:linear-gradient(135deg,#0f766e 0%,#0ea5e9 100%);" data-i18n="btn_book_now">Book Now &rarr;</a>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

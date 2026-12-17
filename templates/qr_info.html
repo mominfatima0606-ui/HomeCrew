@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}QR Payment &amp; Helper Details{% endblock %}
+
+{% block content %}
+<div class="container section-sm" style="max-inline-size:640px;">
+  <div class="card">
+    <span class="badge badge-info" style="margin-block-end:0.75rem;">QR Scan Details</span>
+    <h1 style="margin:0 0 1rem;">HomeCrew Payment &amp; Provider Info</h1>
+
+    <div class="table-wrap" style="margin-block-end:1rem;">
+      <table>
+        <tbody>
+          <tr><th scope="row">Helper Name</th><td>{{ helper.user.full_name }}</td></tr>
+          <tr><th scope="row">Helper ID</th><td>#{{ helper.id }}</td></tr>
+          {% if booking %}
+            <tr><th scope="row">Booking ID</th><td>{{ booking.booking_code }}</td></tr>
+            <tr><th scope="row">Service</th><td>{{ booking.service_category.name }}</td></tr>
+            <tr><th scope="row">Payment Amount</th><td><strong>₹{{ "%.2f"|format(amount) }}</strong></td></tr>
+            <tr>
+              <th scope="row">Payment Details</th>
+              <td>{{ booking.payment.payment_mode if booking.payment else 'UPI / QR' }} &bull; Status: <strong>{{ booking.payment.payment_status if booking.payment else 'Unpaid' }}</strong></td>
+            </tr>
+          {% else %}
+            <tr><th scope="row">Service Category</th><td>{{ helper.primary_category.name }}</td></tr>
+            <tr><th scope="row">Standard Charge</th><td><strong>{{ helper|format_rate }}</strong></td></tr>
+            <tr><th scope="row">Service Location</th><td>{{ helper.service_location }}</td></tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="alert alert-warning">
+      <span><strong>Verification Notice:</strong> Scanning this QR code only displays provider &amp; payment information. It does <em>not</em> confirm a successful payment. Actual online payment confirmation requires a verified payment gateway callback.</span>
+    </div>
+
+    {% if booking %}
+      <div style="margin-block-start:1rem;">
+        <a href="{{ url_for('payment.pay_booking', booking_id=booking.id) }}" class="btn btn-primary">Go to Booking Payment Page</a>
+      </div>
+    {% else %}
+      <div style="margin-block-start:1rem;">
+        <a href="{{ url_for('main.helper_detail', helper_id=helper.id) }}" class="btn btn-primary">View Full Helper Profile</a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Instant Chat{% endblock %}
+
+{% block content %}
+<div class="container section-sm">
+  <section class="card wa-chat-card">
+    {% if active_booking %}
+      {% set partner = active_booking.helper.user if g.user.role == 'customer' else active_booking.customer %}
+      <header class="wa-chat-header">
+        <div style="display:flex; align-items:center; gap:0.85rem;">
+          <img src="{{ partner.profile_picture }}" alt="{{ partner.full_name }}" class="avatar" width="48" height="48" style="border-color:rgba(255,255,255,0.65); background:#fff;">
+          <div>
+            <strong style="display:block; font-size:1.08rem; font-family:'Outfit', var(--font-sans);">{{ partner.full_name }}</strong>
+            <div class="hint" style="font-size:0.82rem;">
+              {{ active_booking.booking_code }} &bull; {{ active_booking.service_category.name }} &bull; {{ active_booking.status }}
+            </div>
+          </div>
+        </div>
+        <div style="display:flex; gap:0.45rem; flex-wrap:wrap; align-items:center;">
+          <button type="button" id="chat-call-btn" class="btn btn-outline btn-sm" command="show-modal" commandfor="chat-call-dialog" style="background:rgba(255,255,255,0.18); color:#fff; border-color:rgba(255,255,255,0.4); border-radius:12px;">
+            <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+            <span>Call</span>
+          </button>
+          <a href="{{ url_for('booking.booking_history') }}" class="btn btn-outline btn-sm" style="background:rgba(255,255,255,0.18); color:#fff; border-color:rgba(255,255,255,0.4); border-radius:12px;">Bookings</a>
+          <a href="{{ url_for('booking.booking_detail', booking_id=active_booking.id) }}" class="btn btn-outline btn-sm" style="background:#fff; color:#0f766e; border-radius:12px;">View Booking</a>
+        </div>
+      </header>
+
+      <dialog id="chat-call-dialog" closedby="any" style="border:1px solid var(--border); border-radius:18px; padding:1.5rem; max-inline-size:380px; inline-size:92vw; text-align:center; box-shadow:0 24px 55px rgba(15,23,42,0.24);">
+        <img src="{{ partner.profile_picture }}" alt="{{ partner.full_name }}" class="avatar" width="64" height="64" style="margin-inline:auto; margin-block-end:0.65rem;">
+        <h2 style="margin:0 0 0.25rem; font-size:1.2rem;">Call {{ partner.full_name }}</h2>
+        <p class="hint" style="margin:0 0 1rem;">Booking {{ active_booking.booking_code }} &bull; {{ partner.phone }}</p>
+        <div style="display:flex; gap:0.65rem; justify-content:center; flex-wrap:wrap;">
+          <a href="tel:{{ partner.phone }}" class="btn btn-primary btn-sm">Call {{ partner.phone }}</a>
+          <button type="button" class="btn btn-outline btn-sm" command="close" commandfor="chat-call-dialog">Close</button>
+        </div>
+      </dialog>
+
+      <div id="chat-messages" class="wa-chat-messages"
+           data-booking-id="{{ active_booking.id }}"
+           data-user-id="{{ g.user.id }}"
+           data-last-id="{{ messages[-1].id if messages else 0 }}">
+        {% for m in messages %}
+          <div class="wa-bubble {{ 'mine' if m.sender_id == g.user.id else '' }}" data-msg-id="{{ m.id }}">
+            {% if m.sender_id != g.user.id %}
+              <div class="wa-bubble-sender">{{ m.sender.full_name }}</div>
+            {% endif %}
+            {% if m.image_path %}
+              <img src="{{ m.image_path }}" alt="Shared chat attachment" style="max-inline-size:240px; border-radius:10px; margin-block-end:0.35rem;">
+            {% endif %}
+            {% if m.message_text %}
+              <div>{{ m.message_text }}</div>
+            {% endif %}
+            <div class="wa-bubble-meta">
+              <time>{{ m.created_at.strftime('%I:%M %p') }}</time>
+              {% if m.sender_id == g.user.id %}
+                <span aria-hidden="true" style="color:#53bdeb; font-weight:700;">✓✓</span>
+              {% endif %}
+            </div>
+          </div>
+        {% else %}
+          <p class="hint" id="chat-empty" style="text-align:center; background:rgba(255,255,255,0.85); padding:0.65rem 1rem; border-radius:999px; align-self:center;">
+            Start your conversation with {{ partner.full_name }}.
+          </p>
+        {% endfor %}
+      </div>
+
+      <form id="chat-send-form" enctype="multipart/form-data" class="wa-composer">
+        <label for="chat-image" class="wa-attach-btn">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+          <span>Photo</span>
+          <input type="file" id="chat-image" name="image" accept="image/png,image/jpeg,image/webp" class="visually-hidden">
+        </label>
+        <label for="chat-text" class="visually-hidden">Type a message</label>
+        <input type="text" id="chat-text" name="message_text" placeholder="Type a message..." autocomplete="off">
+        <button type="button" class="icon-btn" id="chat-mic-btn" aria-label="Voice message microphone" aria-pressed="false" title="Speak message" style="border-radius:999px;">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+        </button>
+        <button type="submit" class="wa-send-btn">
+          <span>Send</span>
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+      </form>
+    {% else %}
+      <div style="padding:2.5rem; text-align:center;">
+        <h1 style="margin:0 0 0.5rem;">No Active Booking Chats</h1>
+        <p class="hint" style="margin:0 0 1rem;">Create a booking to message a helper directly.</p>
+        <a href="{{ url_for('booking.create_booking') }}" class="btn btn-primary">Book a Helper</a>
+      </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/chat.js') }}"></script>
+{% endblock %}

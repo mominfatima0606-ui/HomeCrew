@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}Browse Services &amp; Helpers{% endblock %}
+
+{% block content %}
+<div class="container section-sm">
+  <div class="hc-showcase-card" style="margin-block-end:1.5rem;">
+    <div class="hc-page-banner">
+      <div>
+        <h1>Browse Services &amp; AI-Matched Helpers</h1>
+        <p>Filter by category, problem keywords, budget cap, or live online availability.</p>
+      </div>
+      <a href="{{ url_for('ai.assistant') }}" class="btn btn-outline btn-sm" style="background:#ffffff; color:#0f766e; border-radius:999px; font-weight:700;">AI Problem Detector &rarr;</a>
+    </div>
+
+    <search>
+      <form action="{{ url_for('main.services') }}" method="GET" style="padding:1.25rem 1.4rem; background:#f8fafc;">
+        <div class="form-grid-2" style="align-items:end;">
+          <div class="field" style="margin:0;">
+            <label for="filter-q">Search service, problem, skill, or area</label>
+            <input type="search" id="filter-q" name="q" value="{{ search_query }}" placeholder="e.g. leaking pipe, MCB tripping, AC not cooling, Andheri" style="border-radius:12px;">
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="filter-cat">Service Category</label>
+            <select id="filter-cat" name="category" style="border-radius:12px;">
+              <option value="">All Categories</option>
+              {% for cat in categories %}
+                <option value="{{ cat.slug }}" {% if selected_category == cat.slug %}selected{% endif %}>{{ cat.name }}</option>
+              {% endfor %}
+              <option value="other" {% if selected_category == 'other' %}selected{% endif %}>Other</option>
+            </select>
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="filter-price">Max Charge (₹)</label>
+            <input type="text" inputmode="numeric" id="filter-price" name="max_price" value="{{ max_price|int if max_price else '' }}" placeholder="e.g. 600" style="border-radius:12px;">
+          </div>
+          <div style="display:flex; gap:0.75rem; align-items:center; justify-content:space-between; min-block-size:46px; flex-wrap:wrap;">
+            <label style="display:inline-flex; align-items:center; gap:0.45rem; font-weight:600; cursor:pointer;">
+              <input type="checkbox" name="online" value="1" {% if only_online %}checked{% endif %}>
+              Online Now Only
+            </label>
+            <button type="submit" class="btn btn-primary" style="border-radius:12px; background:linear-gradient(135deg,#0f766e 0%,#0ea5e9 100%);">Apply Filters</button>
+          </div>
+        </div>
+      </form>
+    </search>
+  </div>
+
+  {% if detected_problem %}
+    <div class="alert alert-info" style="margin-block-end:1.35rem; border-radius:16px; border-color:#99f6e4; background:linear-gradient(135deg,#f0fdfa 0%,#f0f9ff 100%);">
+      <span>
+        <strong>Detected Problem:</strong> {{ detected_problem.problem }} &bull;
+        <strong>Recommended Service:</strong> {{ detected_problem.recommended_service }} &bull;
+        <strong>Est. Total:</strong> ₹{{ detected_problem.total_min }}–₹{{ detected_problem.total_max }}
+      </span>
+      <a href="{{ url_for('ai.assistant') }}" class="btn btn-outline btn-sm" style="border-radius:10px;">Full AI Diagnosis</a>
+    </div>
+  {% endif %}
+
+  {% if matched_helpers %}
+    <div class="card-grid-3">
+      {% for item in matched_helpers %}
+        {% set h = item.helper %}
+        <article class="card helper-showcase-card">
+          <div class="helper-card-top">
+            <div class="helper-avatar-wrap">
+              <img src="{{ item.user.profile_picture }}" alt="{{ item.user.full_name }}" class="avatar helper-showcase-avatar" width="60" height="60" loading="lazy">
+              <span class="helper-avatar-status {{ 'online' if h.is_online else 'offline' }}" title="{{ 'Online' if h.is_online else 'Offline' }}"></span>
+            </div>
+            <div style="min-inline-size:0; flex:1;">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.4rem;">
+                <h2 style="margin:0; font-size:1.06rem; line-height:1.25;">
+                  <a href="{{ url_for('main.helper_detail', helper_id=h.id) }}">{{ item.user.full_name }}</a>
+                </h2>
+                <span class="helper-match-pill">Match {{ item.match_score }}%</span>
+              </div>
+              <div style="display:flex; flex-wrap:wrap; gap:0.35rem; margin-block-start:0.35rem;">
+                <span class="badge badge-info">{{ item.category.name if item.category else '' }}</span>
+                {% if h.verification_status == 'verified' %}
+                  <span class="badge badge-success">✓ Verified</span>
+                {% else %}
+                  <span class="badge badge-warning">Pending Verification</span>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+
+          <p style="font-size:0.88rem; color:var(--ink-muted); margin:0 0 0.75rem;">{{ h.skills }}</p>
+
+          <div class="helper-stat-strip">
+            <div class="helper-stat-cell"><strong>★ {{ "%.1f"|format(h.avg_rating) }}</strong><span>{{ h.total_reviews }} reviews</span></div>
+            <div class="helper-stat-cell"><strong>{{ h.experience_years }} yrs</strong><span>Experience</span></div>
+            <div class="helper-stat-cell"><strong>{{ item.distance_km }} km</strong><span>Distance</span></div>
+          </div>
+
+          <div class="helper-rate-strip">
+            <div>
+              <span class="hint" style="display:block; font-size:0.72rem; text-transform:uppercase;">Service Rate</span>
+              <strong style="color:#0f766e; font-size:1.02rem;">{{ h|format_rate }}</strong>
+            </div>
+            <span class="helper-reason-pill">{{ h.service_location }}</span>
+          </div>
+
+          <div style="display:flex; gap:0.6rem; margin-block-start:auto;">
+            <a href="{{ url_for('main.helper_detail', helper_id=h.id) }}" class="btn btn-outline btn-sm" style="flex:1; border-radius:12px;">Details</a>
+            <a href="{{ url_for('booking.create_booking', helper_id=h.id) }}" class="btn btn-primary btn-sm" style="flex:1; border-radius:12px; background:linear-gradient(135deg,#0f766e 0%,#0ea5e9 100%);">Book Now &rarr;</a>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="hc-showcase-card" style="text-align:center; padding:2.5rem;">
+      <h2>No helpers matched your filters</h2>
+      <p class="hint">Try clearing the price cap or choosing another category.</p>
+      <a href="{{ url_for('main.services') }}" class="btn btn-outline">Reset Filters</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

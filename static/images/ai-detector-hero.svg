@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 220" width="360" height="220" role="img" aria-label="AI home problem detection illustration">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#14b8a6" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.18"/>
+    </linearGradient>
+    <linearGradient id="phoneGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="344" height="204" rx="22" fill="url(#bgGrad)" stroke="rgba(255,255,255,0.22)" stroke-width="1.5"/>
+  <!-- House & Pipe Scene -->
+  <circle cx="88" cy="112" r="52" fill="rgba(255,255,255,0.12)"/>
+  <path d="M52 104 L88 74 L124 104 V142 H52 Z" fill="#ffffff" fill-opacity="0.18" stroke="#99f6e4" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M72 118 H104 V134 H72 Z" fill="#f59e0b" rx="4"/>
+  <circle cx="88" cy="147" r="5" fill="#38bdf8"/>
+  <!-- Smartphone Scanner -->
+  <rect x="148" y="24" width="110" height="172" rx="18" fill="url(#phoneGrad)" stroke="#5eead4" stroke-width="2"/>
+  <rect x="158" y="40" width="90" height="106" rx="10" fill="#0f766e" fill-opacity="0.45"/>
+  <!-- Scan Reticle -->
+  <path d="M170 62 V52 H180 M226 52 H236 V62 M170 124 V134 H180 M226 134 H236 V124" stroke="#fbbf24" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <line x1="164" y1="92" x2="242" y2="92" stroke="#5eead4" stroke-width="2.5" stroke-dasharray="4 3"/>
+  <circle cx="203" cy="92" r="16" fill="rgba(94,234,212,0.2)" stroke="#5eead4" stroke-width="2"/>
+  <path d="M196 92 l5 5 l10 -11" stroke="#fbbf24" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="164" y="156" width="78" height="10" rx="5" fill="#5eead4" fill-opacity="0.75"/>
+  <rect x="176" y="172" width="54" height="8" rx="4" fill="#cbd5e1" fill-opacity="0.5"/>
+  <!-- Floating Result Chips -->
+  <rect x="242" y="42" width="98" height="44" rx="12" fill="#ffffff" fill-opacity="0.95"/>
+  <text x="252" y="61" fill="#0f766e" font-family="sans-serif" font-size="10" font-weight="bold">98% AI Match</text>
+  <text x="252" y="76" fill="#0f172a" font-family="sans-serif" font-size="11" font-weight="bold">Plumber Ready</text>
+
+  <rect x="242" y="128" width="98" height="44" rx="12" fill="#fef3c7"/>
+  <text x="252" y="147" fill="#b45309" font-family="sans-serif" font-size="10" font-weight="bold">Est. Service</text>
+  <text x="252" y="163" fill="#0f172a" font-family="sans-serif" font-size="12" font-weight="bold">₹400 – ₹900</text>
+</svg>

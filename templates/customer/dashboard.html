@@ -1,0 +1,398 @@
+{% extends "base.html" %}
+{% block title %}Customer Dashboard{% endblock %}
+
+{% block content %}
+<div class="dash-page-bg">
+<div class="container dashboard-shell">
+  <aside class="sidebar hc-sidebar" aria-label="Customer Navigation">
+    <div class="hc-sidebar-profile">
+      <div class="hc-avatar-ring">
+        <img src="{{ g.user.profile_picture }}" alt="{{ g.user.full_name }}" class="avatar" width="48" height="48">
+      </div>
+      <div style="min-inline-size:0;">
+        <strong style="display:block; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ g.user.full_name }}</strong>
+        <span class="hc-role-pill">Customer</span>
+      </div>
+    </div>
+    <ul class="sidebar-nav" id="customer-sidebar-nav" data-default-tab="{{ 'recommended' if (search_q or cat_filter) else 'discover' }}">
+      <li><a href="#discover" data-customer-tab="discover" class="active"><span class="sb-ico" aria-hidden="true">🔍</span> Search &amp; Categories</a></li>
+      <li><a href="#recommended" data-customer-tab="recommended"><span class="sb-ico" aria-hidden="true">✨</span> Recommended Helpers</a></li>
+      <li><a href="#current-bookings" data-customer-tab="current-bookings"><span class="sb-ico" aria-hidden="true">📅</span> Current Bookings ({{ current_bookings|length }})</a></li>
+      <li><a href="#previous-bookings" data-customer-tab="previous-bookings"><span class="sb-ico" aria-hidden="true">✅</span> Previous Bookings ({{ previous_bookings|length }})</a></li>
+      <li><a href="#payments" data-customer-tab="payments"><span class="sb-ico" aria-hidden="true">💳</span> Payment History</a></li>
+      <li><a href="#notifications" data-customer-tab="notifications"><span class="sb-ico" aria-hidden="true">🔔</span> Notifications</a></li>
+      <li><a href="#settings" data-customer-tab="settings"><span class="sb-ico" aria-hidden="true">⚙️</span> Profile Settings</a></li>
+      <li><a href="{{ url_for('ai.assistant') }}"><span class="sb-ico" aria-hidden="true">🤖</span> AI Problem Detector</a></li>
+      <li><a href="{{ url_for('booking.booking_history') }}"><span class="sb-ico" aria-hidden="true">📋</span> Full Booking History</a></li>
+    </ul>
+  </aside>
+
+  <div class="dashboard-main">
+    <header class="dash-welcome-banner">
+      <div>
+        <span class="dash-eyebrow">HomeCrew Customer Hub</span>
+        <h1>Welcome, {{ g.user.full_name }}</h1>
+        <p class="hint" style="margin:0.25rem 0 0;">Find verified helpers, track active jobs, and manage invoices.</p>
+      </div>
+      <div style="display:flex; gap:0.65rem; flex-wrap:wrap;">
+        <a href="{{ url_for('ai.assistant') }}" class="btn btn-outline btn-sm dash-ai-btn">AI Problem Detector</a>
+        <a href="{{ url_for('booking.create_booking') }}" class="btn btn-hc-gradient btn-sm">+ New Booking</a>
+      </div>
+    </header>
+
+    <div class="kpi-grid">
+      <div class="kpi-card hc-kpi-card hc-kpi-teal">
+        <span>Active Bookings</span>
+        <strong>{{ current_bookings|length }}</strong>
+      </div>
+      <div class="kpi-card hc-kpi-card hc-kpi-sky">
+        <span>Completed / Past</span>
+        <strong>{{ previous_bookings|length }}</strong>
+      </div>
+      <div class="kpi-card hc-kpi-card hc-kpi-emerald">
+        <span>Payments Recorded</span>
+        <strong>{{ payments|length }}</strong>
+      </div>
+      <div class="kpi-card hc-kpi-card hc-kpi-amber">
+        <span>Unread Alerts</span>
+        <strong>{{ g.unread_notifications }}</strong>
+      </div>
+    </div>
+
+    <section id="discover" class="card hc-panel-card" data-customer-panel="discover">
+      <div class="hc-panel-head">
+        <div>
+          <h2 style="margin:0;">Search Home Services</h2>
+          <p class="hint" style="margin:0.2rem 0 0; font-size:0.88rem;">Type a service or home problem, or browse by category.</p>
+        </div>
+      </div>
+      <search>
+        <form action="{{ url_for('customer.dashboard') }}" method="GET" class="hero-search dash-search-bar">
+          <div class="hero-search-input-wrap">
+            <span class="hero-search-icon" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            </span>
+            <label for="cust-search-q" class="visually-hidden">Search services</label>
+            <input type="search" id="cust-search-q" name="q" value="{{ search_q }}" placeholder="Search plumber, electrician, AC cooling, sofa cleaning...">
+          </div>
+          <select name="category" aria-label="Service category">
+            <option value="">All Categories</option>
+            {% for cat in categories %}
+              <option value="{{ cat.slug }}" {% if cat_filter == cat.slug %}selected{% endif %}>{{ cat.name }}</option>
+            {% endfor %}
+          </select>
+          <button type="submit" class="btn btn-hc-gradient">Search</button>
+        </form>
+      </search>
+
+      <div class="dash-cat-grid" aria-label="Browse home service categories">
+        {% set cat_icons = {
+          'plumbing': '🔧',
+          'electrical': '⚡',
+          'cleaning': '✨',
+          'carpentry': '🔨',
+          'ac-repair': '❄️',
+          'painting': '🎨',
+          'appliance-repair': '🔌',
+          'pest-control': '🛡️',
+          'waterproofing': '🧱',
+          'smart-home-cctv': '📷',
+          'gardening': '🌿',
+          'chimney-hob': '🔥',
+          'sofa-carpet-spa': '🛋️',
+          'packers-movers': '🚚'
+        } %}
+        {% for cat in categories %}
+          <a href="{{ url_for('main.services', category=cat.slug) }}" class="dash-cat-tile">
+            <span class="dash-cat-icon" aria-hidden="true">{{ cat_icons.get(cat.slug, '🛠️') }}</span>
+            <span class="dash-cat-name">{{ cat.name }}</span>
+          </a>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section id="recommended" class="card" data-customer-panel="recommended" hidden>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-block-end:1rem;">
+        <h2 style="margin:0;">Recommended Helpers For You</h2>
+        <a href="{{ url_for('main.services') }}" class="btn btn-outline btn-sm">View All</a>
+      </div>
+      <div class="card-grid-3">
+        {% for item in recommended %}
+          {% set h = item.helper %}
+          <article class="card" style="padding:1rem;">
+            <div class="helper-header">
+              <img src="{{ item.user.profile_picture }}" alt="{{ item.user.full_name }}" class="avatar" width="48" height="48">
+              <div>
+                <strong><a href="{{ url_for('main.helper_detail', helper_id=h.id) }}">{{ item.user.full_name }}</a></strong>
+                <div class="hint">{{ item.category.name }} &bull; {{ item.distance_km }} km</div>
+              </div>
+            </div>
+            <div class="helper-meta" style="margin-block:0.4rem 0.75rem;">
+              <span>★ {{ "%.1f"|format(h.avg_rating) }}</span>
+              <span>{{ h.experience_years }} yrs</span>
+              <span><strong>{{ h|format_rate }}</strong></span>
+              <span class="badge badge-warning">{{ item.match_score }}% match</span>
+            </div>
+            <div style="display:flex; gap:0.5rem;">
+              <a href="{{ url_for('main.helper_detail', helper_id=h.id) }}" class="btn btn-outline btn-sm" style="flex:1;">Profile</a>
+              <a href="{{ url_for('booking.create_booking', helper_id=h.id) }}" class="btn btn-primary btn-sm" style="flex:1;">Book</a>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+
+      <h3 style="margin:1.5rem 0 0.75rem;">Nearby Available Online Helpers</h3>
+      <div class="card-grid">
+        {% for item in nearby_online %}
+          <div class="card" style="padding:0.9rem; background:var(--brand-soft);">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong>{{ item.user.full_name }}</strong>
+              <span class="badge badge-success">{{ item.distance_km }} km</span>
+            </div>
+            <div class="hint">{{ item.category.name }} &bull; {{ item.helper|format_rate }}</div>
+            <a href="{{ url_for('booking.create_booking', helper_id=item.helper.id) }}" class="btn btn-primary btn-sm" style="margin-block-start:0.65rem; inline-size:100%;">Book Nearby</a>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section id="current-bookings" class="card" data-customer-panel="current-bookings" hidden>
+      <h2 style="margin-block-start:0;">Current Bookings</h2>
+      {% if current_bookings %}
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Booking ID</th>
+                <th scope="col">Service</th>
+                <th scope="col">Helper</th>
+                <th scope="col">Schedule</th>
+                <th scope="col">Status</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for b in current_bookings %}
+                <tr>
+                  <td><strong>{{ b.booking_code }}</strong></td>
+                  <td>{{ b.service_category.name }}</td>
+                  <td>{{ b.helper.user.full_name }}</td>
+                  <td>{{ b.scheduled_date }} {{ b.scheduled_time }}</td>
+                  <td><span class="badge badge-info">{{ b.status }}</span></td>
+                  <td style="display:flex; flex-wrap:wrap; gap:0.35rem;">
+                    <a href="{{ url_for('tracking.track_booking', booking_id=b.id) }}" class="btn btn-primary btn-sm">Track Map</a>
+                    <a href="{{ url_for('chat.chat_view', booking_id=b.id) }}" class="btn btn-outline btn-sm">Chat</a>
+                    <a href="{{ url_for('booking.booking_detail', booking_id=b.id) }}" class="btn btn-outline btn-sm">Details</a>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="hint">No active bookings right now. <a href="{{ url_for('booking.create_booking') }}">Book a helper now</a>.</p>
+      {% endif %}
+    </section>
+
+    <section id="previous-bookings" class="card" data-customer-panel="previous-bookings" hidden>
+      <h2 style="margin-block-start:0;">Previous Bookings</h2>
+      {% if previous_bookings %}
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Booking ID</th>
+                <th scope="col">Service</th>
+                <th scope="col">Helper</th>
+                <th scope="col">Status</th>
+                <th scope="col">Payment</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for b in previous_bookings %}
+                <tr>
+                  <td><strong>{{ b.booking_code }}</strong></td>
+                  <td>{{ b.service_category.name }}</td>
+                  <td>{{ b.helper.user.full_name }}</td>
+                  <td><span class="badge {{ 'badge-success' if b.status == 'Completed' else 'badge-neutral' }}">{{ b.status }}</span></td>
+                  <td>{{ b.payment.payment_status if b.payment else 'N/A' }}</td>
+                  <td style="display:flex; flex-wrap:wrap; gap:0.35rem;">
+                    {% if b.invoice %}
+                      <a href="{{ url_for('payment.view_invoice', invoice_id=b.invoice.id) }}" class="btn btn-outline btn-sm">Invoice</a>
+                    {% endif %}
+                    {% if b.status == 'Completed' and (not b.payment or b.payment.payment_status != 'Paid') %}
+                      <a href="{{ url_for('payment.pay_booking', booking_id=b.id) }}" class="btn btn-primary btn-sm">Pay Now</a>
+                    {% endif %}
+                    {% if b.status == 'Completed' and not b.review %}
+                      <a href="{{ url_for('main.helper_detail', helper_id=b.helper_id) }}#review-form" class="btn btn-accent btn-sm">Rate &amp; Review</a>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="hint">No previous bookings yet.</p>
+      {% endif %}
+    </section>
+
+    <section id="payments" class="card" data-customer-panel="payments" hidden>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-block-end:0.75rem;">
+        <h2 style="margin:0;">Payment History</h2>
+        <a href="{{ url_for('payment.transaction_history') }}" class="btn btn-outline btn-sm">All Transactions</a>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Ref</th>
+              <th scope="col">Booking</th>
+              <th scope="col">Mode</th>
+              <th scope="col">Amount</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in payments %}
+              <tr>
+                <td><code>{{ p.transaction_ref }}</code></td>
+                <td><a href="{{ url_for('booking.booking_detail', booking_id=p.booking_id) }}">{{ p.booking.booking_code }}</a></td>
+                <td>{{ p.payment_mode }}</td>
+                <td>₹{{ "%.2f"|format(p.amount) }}</td>
+                <td><span class="badge {{ 'badge-success' if p.payment_status == 'Paid' else 'badge-warning' }}">{{ p.payment_status }}</span></td>
+              </tr>
+            {% else %}
+              <tr><td colspan="5" class="hint">No payment records yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="notifications" class="card" data-customer-panel="notifications" hidden>
+      <h2 style="margin-block-start:0;">Recent Notifications</h2>
+      {% if notifications %}
+        <div style="display:grid; gap:0.6rem;">
+          {% for n in notifications %}
+            <a href="{{ n.link_url }}" class="notif-item {{ 'unread' if not n.is_read else '' }}" style="border:1px solid var(--border); border-radius:8px;">
+              <strong>{{ n.title }}</strong>
+              <p style="margin:0.2rem 0; font-size:0.9rem; color:var(--ink-muted);">{{ n.message }}</p>
+              <span class="hint">{{ n.created_at.strftime('%d %b %Y, %I:%M %p') }}</span>
+            </a>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="hint">No notifications yet.</p>
+      {% endif %}
+    </section>
+
+    <section id="settings" class="card" data-customer-panel="settings" hidden>
+      <h2 style="margin-block-start:0;">Profile Settings &amp; Support</h2>
+      <form action="{{ url_for('customer.update_profile') }}" method="POST" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="prof-name">Full Name</label>
+            <input type="text" id="prof-name" name="full_name" value="{{ g.user.full_name }}" required>
+          </div>
+          <div class="field">
+            <label for="prof-phone">Phone Number</label>
+            <input type="tel" id="prof-phone" name="phone" value="{{ g.user.phone }}" required>
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="prof-area">Neighborhood Area</label>
+            <select id="prof-area" name="area">
+              {% for a in areas %}
+                <option value="{{ a }}">{{ a }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label for="prof-pic">Update Profile Photo</label>
+            <input type="file" id="prof-pic" name="profile_picture" accept="image/png,image/jpeg,image/webp">
+          </div>
+        </div>
+        <div class="field">
+          <label for="prof-addr">Address</label>
+          <textarea id="prof-addr" name="address" required>{{ g.user.address }}</textarea>
+        </div>
+        <div class="field">
+          <label for="prof-pw">New Password (leave blank to keep current)</label>
+          <input type="password" id="prof-pw" name="new_password" minlength="8" autocomplete="new-password">
+        </div>
+        <button type="submit" class="btn btn-primary">Save Profile Settings</button>
+      </form>
+
+      <hr style="margin-block:1.75rem; border:none; border-block-start:1px solid var(--border);">
+      <h3 style="margin-block-start:0;">Submit a Support Complaint</h3>
+      <form action="{{ url_for('customer.file_complaint') }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="comp-sub">Subject</label>
+            <input type="text" id="comp-sub" name="subject" required placeholder="e.g. Issue with booking charges">
+          </div>
+          <div class="field">
+            <label for="comp-bk">Related Booking (optional)</label>
+            <select id="comp-bk" name="booking_id">
+              <option value="">General Inquiry</option>
+              {% for b in current_bookings + previous_bookings %}
+                <option value="{{ b.id }}">{{ b.booking_code }} ({{ b.service_category.name }})</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="comp-desc">Description</label>
+          <textarea id="comp-desc" name="description" required></textarea>
+        </div>
+        <button type="submit" class="btn btn-outline">Submit Complaint</button>
+      </form>
+    </section>
+  </div>
+</div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (() => {
+    const links = document.querySelectorAll('#customer-sidebar-nav a[data-customer-tab]');
+    const panels = document.querySelectorAll('[data-customer-panel]');
+    if (!links.length || !panels.length) return;
+
+    function activateTab(tabId) {
+      let found = false;
+      panels.forEach((p) => {
+        const match = p.dataset.customerPanel === tabId;
+        p.hidden = !match;
+        if (match) found = true;
+      });
+      if (!found && panels[0]) {
+        panels[0].hidden = false;
+        tabId = panels[0].dataset.customerPanel;
+      }
+      links.forEach((a) => {
+        a.classList.toggle('active', a.dataset.customerTab === tabId);
+      });
+    }
+
+    links.forEach((a) => {
+      a.addEventListener('click', (e) => {
+        e.preventDefault();
+        const target = a.dataset.customerTab;
+        activateTab(target);
+        history.replaceState(null, '', `#${target}`);
+      });
+    });
+
+    const nav = document.getElementById('customer-sidebar-nav');
+    const initialHash = window.location.hash.replace('#', '');
+    activateTab(initialHash || nav?.dataset.defaultTab || 'discover');
+  })();
+</script>
+{% endblock %}

@@ -1,0 +1,21 @@
+@media print {
+  .site-header,
+  .site-footer,
+  .no-print,
+  .flash-stack,
+  .toast-container {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .card,
+  .invoice-sheet {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+}

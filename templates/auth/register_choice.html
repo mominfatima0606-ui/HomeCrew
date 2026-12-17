@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Create Account{% endblock %}
+
+{% block content %}
+<div class="auth-page-bg">
+  <div class="auth-showcase-card" style="max-inline-size:760px;">
+    <div class="auth-watermark" aria-hidden="true">
+      <img src="{{ url_for('static', filename='images/homecrew-logo-mark.png') }}" alt="">
+    </div>
+
+    <div class="auth-brand-row">
+      <img src="{{ url_for('static', filename='images/homecrew-logo-mark.png') }}" alt="" class="brand-logo-img">
+      <span class="brand-wordmark" style="font-size:1.35rem; font-weight:800; font-family:'Outfit', var(--font-sans);">Home<span class="brand-wordmark-accent">Crew</span></span>
+    </div>
+
+    <h1 class="auth-hero-heading">Join <span>HomeCrew</span> today</h1>
+    <div class="auth-accent-bar"></div>
+    <p class="auth-subtext">Choose how you would like to use our home services platform.</p>
+
+    <div class="form-grid-2" style="gap:1.15rem; margin-block:1.5rem;">
+      <article class="card" style="display:flex; flex-direction:column; gap:0.85rem; border-radius:20px; border:1px solid #cbd5e1; box-shadow:0 10px 26px rgba(15,23,42,0.05);">
+        <span class="badge badge-info" style="align-self:flex-start;">Homeowners &amp; Renters</span>
+        <h2 style="margin:0;">Continue as Customer</h2>
+        <p style="color:var(--ink-muted); margin:0;">
+          Detect home problems with AI, browse verified professionals, track arrival live on map, chat securely, and download PDF invoices.
+        </p>
+        <a href="{{ url_for('auth.register_customer') }}" class="auth-submit-btn" style="margin-block-start:auto; text-decoration:none;">
+          <span>Continue as Customer</span>
+          <span aria-hidden="true">&rarr;</span>
+        </a>
+      </article>
+
+      <article class="card" style="display:flex; flex-direction:column; gap:0.85rem; border-radius:20px; border:1px solid #cbd5e1; box-shadow:0 10px 26px rgba(15,23,42,0.05);">
+        <span class="badge badge-success" style="align-self:flex-start;">Service Professionals</span>
+        <h2 style="margin:0;">Register as Helper</h2>
+        <p style="color:var(--ink-muted); margin:0;">
+          Offer plumbing, electrical, cleaning, carpentry, AC, painting, or appliance repair services. Manage bookings, rates, and earnings.
+        </p>
+        <a href="{{ url_for('auth.register_helper') }}" class="auth-submit-btn auth-submit-btn-dark" style="margin-block-start:auto; text-decoration:none;">
+          <span>Register as Helper</span>
+          <span aria-hidden="true">&rarr;</span>
+        </a>
+      </article>
+    </div>
+
+    <p class="auth-footer-note">
+      Already have an account? <a href="{{ url_for('auth.login') }}">Sign in here</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,359 @@
+{% extends "base.html" %}
+{% block title %}Book a Helper{% endblock %}
+
+{% block content %}
+<div class="container section-sm" style="max-inline-size:880px;">
+  <div class="hc-showcase-card">
+    <div class="hc-page-banner">
+      <div>
+        <h1>Book a Home Service Professional</h1>
+        <p>Schedule your verified pro in steps and receive instant confirmation &amp; service OTP.</p>
+      </div>
+      {% if selected_helper %}
+        <div style="display:flex; align-items:center; gap:0.65rem; background:rgba(255,255,255,0.16); padding:0.45rem 0.85rem; border-radius:999px; border:1px solid rgba(255,255,255,0.28);">
+          <img src="{{ selected_helper.user.profile_picture }}" alt="{{ selected_helper.user.full_name }}" class="avatar" width="36" height="36" style="border-color:#fff;">
+          <div style="line-height:1.2;">
+            <strong style="font-size:0.9rem; display:block;">{{ selected_helper.user.full_name }}</strong>
+            <span style="font-size:0.76rem; opacity:0.9;">{{ selected_helper|format_rate }}</span>
+          </div>
+        </div>
+      {% endif %}
+    </div>
+
+    <div style="padding:1.65rem;">
+    <form action="{{ url_for('booking.create_booking') }}" method="POST" enctype="multipart/form-data" id="booking-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="confirm_terms_required" value="1">
+      <input type="hidden" name="helper_id" value="{{ selected_helper.id if selected_helper else '' }}">
+
+      <fieldset class="hc-step-box">
+        <legend class="hc-step-legend">Step 1 &amp; 2: Service &amp; Amount Range</legend>
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="bk-cat">1. Select Service *</label>
+            <select id="bk-cat" name="service_category_id" required>
+              {% for cat in categories %}
+                <option value="{{ cat.id }}"
+                  {% if selected_helper and selected_helper.primary_category_id == cat.id %}selected
+                  {% elif preselect_cat == cat.slug %}selected{% endif %}>
+                  {{ cat.name }}
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div>
+            <label style="display:block; font-weight:600; font-size:0.92rem; margin-block-end:0.35rem;">2. Amount Range (₹) *</label>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem;">
+              <div class="field" style="margin:0;">
+                <label for="bk-budget-min" class="visually-hidden">Minimum Amount</label>
+                <input type="text" inputmode="numeric" id="bk-budget-min" name="budget_min" placeholder="Min ₹ (e.g. 300)" value="{{ (selected_helper.service_charge|int - 100) if selected_helper and selected_helper.service_charge > 200 else 300 }}" required>
+              </div>
+              <div class="field" style="margin:0;">
+                <label for="bk-budget-max" class="visually-hidden">Maximum Amount</label>
+                <input type="text" inputmode="numeric" id="bk-budget-max" name="budget_max" placeholder="Max ₹ (e.g. 900)" value="{{ (selected_helper.service_charge|int + 300) if selected_helper else 900 }}" required>
+              </div>
+            </div>
+            {% if selected_helper %}
+              <p class="hint" style="margin:0.45rem 0 0;">Assigned Professional: <strong>{{ selected_helper.user.full_name }}</strong></p>
+            {% endif %}
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="hc-step-box">
+        <legend class="hc-step-legend">Step 3 &amp; 4: Problem Details</legend>
+        <div class="field">
+          <label for="bk-desc">3. Describe the Problem *</label>
+          <textarea id="bk-desc" name="problem_description" required placeholder="e.g. Kitchen sink drain pipe is leaking under the cabinet...">{{ preselect_desc }}</textarea>
+        </div>
+
+        <div class="field" style="margin-block-end:0;">
+          <label for="bk-photo">4. Upload Problem Photo (optional)</label>
+          <input type="file" id="bk-photo" name="problem_photo" accept="image/png,image/jpeg,image/webp">
+        </div>
+      </fieldset>
+
+      <fieldset class="hc-step-box">
+        <legend class="hc-step-legend">Step 5 &amp; 6: Date, Time &amp; Address</legend>
+        <div class="form-grid-2">
+          <div class="field" style="position:relative;">
+            <label for="bk-date">5a. Preferred Date (DD/MM/YYYY) *</label>
+            <div style="display:flex; gap:0.45rem; align-items:center; position:relative;">
+              <input type="text" id="bk-date" name="scheduled_date" placeholder="dd/mm/yyyy" pattern="\d{2}/\d{2}/(\d{2}|\d{4})" inputmode="numeric" required style="flex:1;">
+              <button type="button" class="icon-btn" id="btn-open-calendar" aria-label="Open calendar to choose date" title="Open Calendar" aria-expanded="false" aria-controls="hc-calendar-popover">
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              </button>
+            </div>
+            <span class="hint">Type dd/mm/yyyy or click the calendar icon</span>
+            <div id="hc-calendar-popover" class="picker-popover" hidden></div>
+          </div>
+
+          <div class="field" style="position:relative;">
+            <label for="bk-time-hr">5b. Preferred Time (HR / MIN / AM-PM) *</label>
+            <div style="display:flex; gap:0.4rem; align-items:center; position:relative;">
+              <input type="text" id="bk-time-hr" name="time_hour" value="10" maxlength="2" inputmode="numeric" pattern="(0?[1-9]|1[0-2])" placeholder="HR" aria-label="Hour" required style="inline-size:66px; text-align:center;">
+              <span style="font-weight:700;">:</span>
+              <input type="text" id="bk-time-min" name="time_minute" value="30" maxlength="2" inputmode="numeric" pattern="[0-5][0-9]" placeholder="MIN" aria-label="Minute" required style="inline-size:68px; text-align:center;">
+              <select id="bk-time-ampm" name="time_ampm" aria-label="AM or PM" required style="inline-size:84px;">
+                <option value="AM" selected>AM</option>
+                <option value="PM">PM</option>
+              </select>
+              <button type="button" class="icon-btn" id="btn-open-clock" aria-label="Open clock to choose time" title="Open Clock" aria-expanded="false" aria-controls="hc-clock-popover">
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              </button>
+            </div>
+            <span class="hint">Enter HR:MIN &amp; AM/PM or click the clock icon</span>
+            <div id="hc-clock-popover" class="picker-popover" style="inset-inline-start:auto; inset-inline-end:0;" hidden></div>
+          </div>
+        </div>
+
+        <div class="field" style="margin-block-end:0;">
+          <label for="bk-addr">Address *</label>
+          <textarea id="bk-addr" name="service_address" rows="3" autocomplete="street-address" required placeholder="Flat No., Building Name, Nearby Place, Area, City, Pincode"></textarea>
+        </div>
+      </fieldset>
+
+      <div style="background:linear-gradient(135deg,#f0fdfa 0%,#f0f9ff 100%); border:1px solid #99f6e4; border-radius:16px; padding:1.1rem; margin-block-end:1.25rem;">
+        <strong style="color:#0f766e;">Step 7: Ready to Confirm</strong>
+        <label for="bk-confirm-tick" style="display:flex; align-items:flex-start; gap:0.6rem; margin-block-start:0.5rem; cursor:pointer;">
+          <input type="checkbox" id="bk-confirm-tick" name="confirm_terms" value="1" required style="margin-block-start:0.25rem; inline-size:18px; block-size:18px;">
+          <span>No advance charge is deducted now. An itemized PDF invoice is generated automatically upon job completion.</span>
+        </label>
+      </div>
+
+      <button type="submit" class="auth-submit-btn">
+        <span>Confirm Booking</span>
+        <span aria-hidden="true">&rarr;</span>
+      </button>
+    </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (() => {
+    const dateInput = document.getElementById('bk-date');
+    const calBtn = document.getElementById('btn-open-calendar');
+    const calPop = document.getElementById('hc-calendar-popover');
+    const hrEl = document.getElementById('bk-time-hr');
+    const minEl = document.getElementById('bk-time-min');
+    const ampmEl = document.getElementById('bk-time-ampm');
+    const clockBtn = document.getElementById('btn-open-clock');
+    const clockPop = document.getElementById('hc-clock-popover');
+
+    const pad = (n) => String(n).padStart(2, '0');
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const todayDmy = `${pad(today.getDate())}/${pad(today.getMonth() + 1)}/${today.getFullYear()}`;
+    if (dateInput && !dateInput.value) dateInput.value = todayDmy;
+
+    let viewYear = today.getFullYear();
+    let viewMonth = today.getMonth();
+
+    const parseSelectedDate = () => {
+      const m = (dateInput?.value || '').trim().match(/^(\d{2})\/(\d{2})\/(\d{2,4})$/);
+      if (!m) return null;
+      const y = m[3].length === 2 ? 2000 + parseInt(m[3], 10) : parseInt(m[3], 10);
+      return new Date(y, parseInt(m[2], 10) - 1, parseInt(m[1], 10));
+    };
+
+    const renderCalendar = () => {
+      if (!calPop) return;
+      const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+      const firstDay = new Date(viewYear, viewMonth, 1).getDay();
+      const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+      const selected = parseSelectedDate();
+
+      let html = `
+        <div class="picker-hero-band">
+          <button type="button" class="picker-nav-btn" data-cal-nav="-1" aria-label="Previous month">&lsaquo;</button>
+          <strong>${monthNames[viewMonth]} ${viewYear}</strong>
+          <button type="button" class="picker-nav-btn" data-cal-nav="1" aria-label="Next month">&rsaquo;</button>
+        </div>
+        <div class="picker-body">
+          <div class="cal-weekdays"><span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span></div>
+          <div class="cal-grid">
+      `;
+      for (let i = 0; i < firstDay; i++) {
+        html += '<span></span>';
+      }
+      for (let d = 1; d <= daysInMonth; d++) {
+        const cellDate = new Date(viewYear, viewMonth, d);
+        const isPast = cellDate < today;
+        const isToday = cellDate.getTime() === today.getTime();
+        const isSel = selected && cellDate.getFullYear() === selected.getFullYear() && cellDate.getMonth() === selected.getMonth() && cellDate.getDate() === selected.getDate();
+        html += `<button type="button" class="cal-day-btn ${isToday ? 'today' : ''} ${isSel ? 'selected' : ''}" data-cal-day="${d}" ${isPast ? 'disabled' : ''}>${d}</button>`;
+      }
+      html += '</div></div>';
+      calPop.innerHTML = html;
+
+      calPop.querySelectorAll('[data-cal-nav]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          viewMonth += parseInt(btn.dataset.calNav, 10);
+          if (viewMonth < 0) { viewMonth = 11; viewYear -= 1; }
+          if (viewMonth > 11) { viewMonth = 0; viewYear += 1; }
+          renderCalendar();
+        });
+      });
+
+      calPop.querySelectorAll('[data-cal-day]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const day = parseInt(btn.dataset.calDay, 10);
+          if (dateInput) dateInput.value = `${pad(day)}/${pad(viewMonth + 1)}/${viewYear}`;
+          calPop.hidden = true;
+          calBtn?.setAttribute('aria-expanded', 'false');
+        });
+      });
+    };
+
+    calBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (clockPop) clockPop.hidden = true;
+      clockBtn?.setAttribute('aria-expanded', 'false');
+      const sel = parseSelectedDate();
+      if (sel) { viewYear = sel.getFullYear(); viewMonth = sel.getMonth(); }
+      const opening = calPop.hidden;
+      if (opening) renderCalendar();
+      calPop.hidden = !opening;
+      calBtn.setAttribute('aria-expanded', opening ? 'true' : 'false');
+    });
+
+    // Interactive Clock Dial Picker (Hours 1-12 + All Minutes 00-59 + AM/PM)
+    let clockMode = 'hr';
+    const renderClock = () => {
+      if (!clockPop) return;
+      const curHr = Math.min(12, Math.max(1, parseInt(hrEl?.value || '10', 10) || 10));
+      const curMinNum = Math.min(59, Math.max(0, parseInt(minEl?.value || '30', 10) || 0));
+      const curMin = pad(curMinNum);
+      const curAmPm = ampmEl?.value === 'PM' ? 'PM' : 'AM';
+      const handDeg = clockMode === 'hr' ? (curHr % 12) * 30 : curMinNum * 6;
+
+      let numsHtml = '';
+      if (clockMode === 'hr') {
+        for (let h = 1; h <= 12; h++) {
+          const angle = ((h * 30) - 90) * (Math.PI / 180);
+          const cx = 98 + 75 * Math.cos(angle);
+          const cy = 98 + 75 * Math.sin(angle);
+          numsHtml += `<button type="button" class="clock-num-btn ${h === curHr ? 'active' : ''}" data-clk-hr="${h}" style="left:${cx.toFixed(1)}px; top:${cy.toFixed(1)}px;">${h}</button>`;
+        }
+      } else {
+        for (let i = 0; i < 12; i++) {
+          const m = i * 5;
+          const mStr = pad(m);
+          const angle = ((i * 30) - 90) * (Math.PI / 180);
+          const cx = 98 + 75 * Math.cos(angle);
+          const cy = 98 + 75 * Math.sin(angle);
+          numsHtml += `<button type="button" class="clock-num-btn ${m === curMinNum ? 'active' : ''}" data-clk-min="${mStr}" style="left:${cx.toFixed(1)}px; top:${cy.toFixed(1)}px;">${mStr}</button>`;
+        }
+      }
+
+      clockPop.innerHTML = `
+        <div class="picker-hero-band">
+          <div class="clock-readout-group" role="group" aria-label="Hour or Minute mode">
+            <button type="button" class="clock-readout-btn ${clockMode === 'hr' ? 'active' : ''}" data-clk-mode="hr">${pad(curHr)}</button>
+            <span style="font-weight:800; font-size:1.15rem;">:</span>
+            <button type="button" class="clock-readout-btn ${clockMode === 'min' ? 'active' : ''}" data-clk-mode="min">${curMin}</button>
+          </div>
+          <div class="clock-ampm-pill">
+            <button type="button" class="clock-ampm-btn ${curAmPm === 'AM' ? 'active' : ''}" data-clk-ampm="AM">AM</button>
+            <button type="button" class="clock-ampm-btn ${curAmPm === 'PM' ? 'active' : ''}" data-clk-ampm="PM">PM</button>
+          </div>
+        </div>
+        <div class="picker-body">
+          <div class="clock-dial">
+            <div class="clock-center-dot"></div>
+            <div class="clock-hand" style="transform:translate(-50%, -100%) rotate(${handDeg}deg);"></div>
+            ${numsHtml}
+          </div>
+          <button type="button" class="auth-submit-btn" id="btn-close-clock" style="padding:0.65rem 1rem; font-size:0.94rem; border-radius:12px;">
+            <span>Confirm Time (${pad(curHr)}:${curMin} ${curAmPm})</span>
+            <span aria-hidden="true">&rarr;</span>
+          </button>
+        </div>
+      `;
+
+      clockPop.querySelectorAll('[data-clk-mode]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          clockMode = btn.dataset.clkMode;
+          renderClock();
+        });
+      });
+      clockPop.querySelectorAll('[data-clk-hr]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (hrEl) hrEl.value = pad(btn.dataset.clkHr);
+          clockMode = 'min';
+          renderClock();
+        });
+      });
+      clockPop.querySelectorAll('[data-clk-min]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (minEl) minEl.value = btn.dataset.clkMin;
+          renderClock();
+        });
+      });
+      clockPop.querySelectorAll('[data-clk-ampm]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (ampmEl) ampmEl.value = btn.dataset.clkAmpm;
+          renderClock();
+        });
+      });
+      clockPop.querySelector('#btn-close-clock')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        clockPop.hidden = true;
+        clockBtn?.setAttribute('aria-expanded', 'false');
+      });
+    };
+
+    clockBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (calPop) calPop.hidden = true;
+      calBtn?.setAttribute('aria-expanded', 'false');
+      const opening = clockPop.hidden;
+      if (opening) renderClock();
+      clockPop.hidden = !opening;
+      clockBtn.setAttribute('aria-expanded', opening ? 'true' : 'false');
+    });
+
+    document.addEventListener('click', (e) => {
+      if (calPop && !calPop.hidden && !calPop.contains(e.target) && !calBtn?.contains(e.target)) {
+        calPop.hidden = true;
+        calBtn?.setAttribute('aria-expanded', 'false');
+      }
+      if (clockPop && !clockPop.hidden && !clockPop.contains(e.target) && !clockBtn?.contains(e.target)) {
+        clockPop.hidden = true;
+        clockBtn?.setAttribute('aria-expanded', 'false');
+      }
+    });
+
+    // Filter helpers matching written amount range
+    const minBudget = document.getElementById('bk-budget-min');
+    const maxBudget = document.getElementById('bk-budget-max');
+    const helperSelect = document.getElementById('bk-helper');
+    const filterHelpersByBudget = () => {
+      const minVal = parseFloat(minBudget?.value || '0') || 0;
+      const maxVal = parseFloat(maxBudget?.value || '999999') || 999999;
+      if (!helperSelect) return;
+      for (const opt of helperSelect.options) {
+        const charge = parseFloat(opt.dataset.charge || '0');
+        const inRange = charge >= minVal && charge <= maxVal;
+        opt.hidden = !inRange;
+      }
+      if (helperSelect.selectedOptions[0]?.hidden) {
+        const firstVisible = [...helperSelect.options].find((o) => !o.hidden);
+        if (firstVisible) firstVisible.selected = true;
+      }
+    };
+    minBudget?.addEventListener('input', filterHelpersByBudget);
+    maxBudget?.addEventListener('input', filterHelpersByBudget);
+  })();
+</script>
+{% endblock %}

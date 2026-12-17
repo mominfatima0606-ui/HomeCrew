@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Live Tracking - {{ booking.booking_code }}{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+{% endblock %}
+
+{% block content %}
+<div class="container section-sm">
+  <div class="hc-showcase-card" style="margin-block-end:1.25rem;">
+    <div class="hc-page-banner">
+      <div style="display:flex; align-items:center; gap:0.85rem;">
+        <img src="{{ booking.helper.user.profile_picture }}" alt="{{ booking.helper.user.full_name }}" class="avatar" width="48" height="48" style="border-color:rgba(255,255,255,0.65); background:#fff;">
+        <div>
+          <h1>Live Helper Tracking ({{ booking.booking_code }})</h1>
+          <p>{{ booking.service_category.name }} &bull; Helper: <strong>{{ booking.helper.user.full_name }}</strong></p>
+        </div>
+      </div>
+      <div style="display:flex; gap:0.55rem; align-items:center; flex-wrap:wrap;">
+        <span id="tracking-mode-badge" class="badge {{ 'badge-warning' if snapshot.is_simulated else 'badge-success' }}">
+          {{ 'Simulated Demo Tracking' if snapshot.is_simulated else 'Live Device GPS Mode' }}
+        </span>
+        <a href="{{ url_for('booking.booking_detail', booking_id=booking.id) }}" class="btn btn-outline btn-sm" style="background:rgba(255,255,255,0.18); color:#fff; border-color:rgba(255,255,255,0.38); border-radius:12px;">Booking Details</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="kpi-grid" style="margin-block-end:1.25rem;">
+    <div class="hc-kpi-tile"><span>Booking Status</span><strong id="trk-status">{{ snapshot.status }}</strong></div>
+    <div class="hc-kpi-tile"><span>Distance Remaining</span><strong id="trk-distance">{{ snapshot.distance_km }} km</strong></div>
+    <div class="hc-kpi-tile"><span>Estimated Arrival</span><strong id="trk-eta">{{ snapshot.eta_minutes }} min</strong></div>
+    <div class="hc-kpi-tile"><span>Route Mode</span><strong id="trk-route-label" style="font-size:1rem;">Shortest Practical Route</strong></div>
+  </div>
+
+  <div class="hc-showcase-card" style="padding:1.25rem; margin-block-end:1.25rem;">
+    <div style="display:flex; flex-wrap:wrap; gap:0.55rem; align-items:center; margin-block-end:1rem;">
+      <button type="button" class="btn btn-primary btn-sm" id="btn-customer-gps" style="border-radius:12px; background:linear-gradient(135deg,#0f766e 0%,#0ea5e9 100%);">Use My Real-Life Location</button>
+      <a id="gmaps-external-link"
+         href="https://www.google.com/maps/dir/?api=1&origin={{ snapshot.helper_lat }},{{ snapshot.helper_lng }}&destination={{ snapshot.customer_lat }},{{ snapshot.customer_lng }}"
+         target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="border-radius:12px;">Open in Google Maps</a>
+      <button type="button" class="btn btn-outline btn-sm" id="btn-sim-step" style="border-radius:12px;">Simulate Helper Movement</button>
+      <button type="button" class="btn btn-outline btn-sm" id="btn-auto-sim" style="border-radius:12px;">Start Auto Simulation</button>
+      <button type="button" class="btn btn-outline btn-sm" id="btn-toggle-route" data-optimized="1" style="border-radius:12px;">Compare Alternate Route</button>
+      {% if g.user.role == 'helper' %}
+        <button type="button" class="btn btn-accent btn-sm" id="btn-use-real-gps" style="border-radius:12px;">Share Helper Real GPS</button>
+      {% endif %}
+    </div>
+
+    <div class="hc-map-frame">
+      <div id="tracking-map"
+           data-booking-id="{{ booking.id }}"
+           data-snapshot='{{ snapshot|tojson }}'></div>
+    </div>
+
+    <p class="hint" style="margin:0.85rem 0 0;">
+      <strong>Map Controls:</strong> Switch between Google Street, Satellite Hybrid, and OpenStreetMap layers in the top-right corner of the map. Click <strong>Use My Real-Life Location</strong> to pin your live device GPS coordinates on the map.
+    </p>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="{{ url_for('static', filename='js/tracking.js') }}"></script>
+{% endblock %}

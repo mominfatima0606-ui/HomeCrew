@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Track Details - {{ booking.booking_code }}{% endblock %}
+
+{% block content %}
+<div class="container section-sm">
+  <div class="track-details-shell">
+    <div class="track-details-header">
+      <a href="{{ url_for('booking.booking_detail', booking_id=booking.id) }}" class="track-back-btn" aria-label="Back to booking details">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      </a>
+      <div style="text-align:center; flex:1;">
+        <h1 style="margin:0; font-size:1.25rem; color:#fff;">Track Details</h1>
+        <span style="font-size:0.8rem; opacity:0.9;">{{ booking.booking_code }} &bull; {{ booking.status }}</span>
+      </div>
+      <span style="inline-size:36px;" aria-hidden="true"></span>
+    </div>
+
+    <div class="track-details-body">
+      <div class="track-timeline">
+        {% for step in timeline_steps %}
+          <div class="track-step {{ 'done' if step.done else '' }} {{ 'cancelled' if step.get('cancelled') else '' }}">
+            <div class="track-step-time">{{ step.time or 'Pending' }}</div>
+            <div class="track-step-axis">
+              <span class="track-step-circle" aria-hidden="true">
+                {% if step.get('cancelled') %}
+                  ✕
+                {% elif step.done %}
+                  ✓
+                {% endif %}
+              </span>
+              {% if not loop.last %}
+                <span class="track-step-line" aria-hidden="true"></span>
+              {% endif %}
+            </div>
+            <div class="track-step-content">
+              <strong>{{ step.title }}</strong>
+              <p>{{ step.desc }}</p>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+
+      <div class="track-desc-card">
+        <div class="track-desc-title">Description</div>
+        <div class="track-desc-row">
+          <img src="{{ booking.problem_photo or booking.helper.user.profile_picture }}" alt="{{ booking.service_category.name }}" class="track-desc-thumb">
+          <div style="flex:1; min-inline-size:0;">
+            <strong style="display:block; font-size:1.05rem;">{{ booking.service_category.name }} &bull; {{ booking.helper.user.full_name }}</strong>
+            <div style="font-size:0.84rem; opacity:0.92; margin-block:0.15rem 0.5rem;">{{ booking.problem_description }}</div>
+            <div style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
+              {% set display_amt = booking.payment.amount if booking.payment else booking.estimated_amount %}
+              <strong style="font-size:1.05rem;">₹{{ "%.2f"|format(display_amt) }}</strong>
+              <span class="track-pay-pill">{{ booking.payment.payment_status if booking.payment else 'Unpaid' }}</span>
+              <a href="{{ url_for('tracking.track_booking', booking_id=booking.id) }}" class="track-map-pill">Open Live Map &rarr;</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

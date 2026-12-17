@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Sign In{% endblock %}
+
+{% block content %}
+<div class="auth-page-bg">
+  <div class="auth-showcase-card">
+    <div class="auth-watermark" aria-hidden="true">
+      <img src="{{ url_for('static', filename='images/homecrew-logo-mark.png') }}" alt="">
+    </div>
+
+    <div class="auth-brand-row">
+      <img src="{{ url_for('static', filename='images/homecrew-logo-mark.png') }}" alt="" class="brand-logo-img">
+      <span class="brand-wordmark" style="font-size:1.35rem; font-weight:800; font-family:'Outfit', var(--font-sans);">Home<span class="brand-wordmark-accent">Crew</span></span>
+    </div>
+
+    <h1 class="auth-hero-heading">Let's get your<br>Home <span>fixed right</span></h1>
+    <div class="auth-accent-bar"></div>
+    <p class="auth-subtext">Sign In to HomeCrew &mdash; trusted pros at your doorstep</p>
+
+    <div class="auth-spotlight" id="auth-spotlight">
+      <div class="auth-spotlight-visual">
+        <span class="auth-pin-dot pin-left" aria-hidden="true">📍</span>
+        <div class="auth-spotlight-badge">
+          <img src="{{ url_for('static', filename='images/homecrew-logo-mark.png') }}" alt="HomeCrew services" width="84" height="36" style="object-fit:contain;">
+        </div>
+        <span class="auth-pin-dot pin-right" aria-hidden="true">🛠️</span>
+      </div>
+      <strong class="auth-spotlight-title" id="auth-slide-title">Trusted pros, delivered fast</strong>
+      <span class="auth-spotlight-desc" id="auth-slide-desc">Your verified home crew is just one tap away</span>
+      <div class="auth-carousel-dots" role="tablist" aria-label="HomeCrew highlights">
+        <button type="button" class="auth-dot active" data-slide="0" aria-label="Highlight 1"></button>
+        <button type="button" class="auth-dot" data-slide="1" aria-label="Highlight 2"></button>
+        <button type="button" class="auth-dot" data-slide="2" aria-label="Highlight 3"></button>
+      </div>
+    </div>
+
+    <div class="auth-role-pills" role="group" aria-label="Account role tabs">
+      <button type="button" class="pill-link role-tab {{ 'active' if selected_role == 'customer' else '' }}" data-role="customer">Customer</button>
+      <button type="button" class="pill-link role-tab {{ 'active' if selected_role == 'helper' else '' }}" data-role="helper">Helper</button>
+      <button type="button" class="pill-link role-tab {{ 'active' if selected_role == 'admin' else '' }}" data-role="admin">Admin</button>
+    </div>
+
+    <form action="{{ url_for('auth.login') }}" method="POST" id="login-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="expected_role" id="expected-role" value="{{ selected_role or 'customer' }}">
+
+      <div class="field" style="margin-block-end:0.9rem;">
+        <label for="login-email" class="visually-hidden">Email Address *</label>
+        <div class="auth-pill-field">
+          <span class="auth-pill-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
+          </span>
+          <input type="email" id="login-email" name="email" placeholder="Email address" autocomplete="username" spellcheck="false" required data-error="login-email-err" enterkeyhint="next">
+        </div>
+        <div id="login-email-err" class="error-msg">Enter your registered email address.</div>
+      </div>
+
+      <div class="field" style="margin-block-end:0.45rem;">
+        <label for="login-pw" class="visually-hidden">Password *</label>
+        <div class="auth-pill-field">
+          <span class="auth-pill-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </span>
+          <input type="password" id="login-pw" name="password" placeholder="Password" autocomplete="current-password" required data-error="login-pw-err" enterkeyhint="done">
+          <button type="button" class="auth-eye-btn" data-toggle-pw="login-pw" aria-pressed="false" aria-label="Show password">Show</button>
+        </div>
+        <div id="login-pw-err" class="error-msg">Please enter your password.</div>
+      </div>
+
+      <div style="text-align:end; margin-block-end:1.1rem;">
+        <a href="{{ url_for('auth.forgot_password') }}" class="auth-forgot-link">Forgot password?</a>
+      </div>
+
+      <button type="submit" class="auth-submit-btn">
+        <span>Log in</span>
+        <span aria-hidden="true">&rarr;</span>
+      </button>
+    </form>
+
+    <div class="auth-divider"><span>Or</span></div>
+
+    <div class="auth-demo-box">
+      <p class="hint" style="margin:0 0 0.55rem; font-size:0.82rem; text-align:center;"><strong>Quick Demo Accounts (click to fill)</strong></p>
+      <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:0.45rem;">
+        <button type="button" class="btn btn-outline btn-sm demo-fill-btn" data-email="customer@helperhub.demo" data-pw="Customer@123" data-role="customer">Demo Customer</button>
+        <button type="button" class="btn btn-outline btn-sm demo-fill-btn" data-email="rajesh.plumber@helperhub.demo" data-pw="Helper@123" data-role="helper">Demo Helper (Rajesh)</button>
+        <button type="button" class="btn btn-outline btn-sm demo-fill-btn" data-email="vikram.electric@helperhub.demo" data-pw="Helper@123" data-role="helper">Demo Helper (Vikram)</button>
+        <button type="button" class="btn btn-outline btn-sm demo-fill-btn" data-email="admin@helperhub.demo" data-pw="Admin@123" data-role="admin">Demo Admin</button>
+      </div>
+    </div>
+
+    <p class="auth-footer-note">
+      New to HomeCrew? <a href="{{ url_for('auth.register_choice') }}">Create account</a>
+    </p>
+  </div>
+</div>
+{% endblock %}
