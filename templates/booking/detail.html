@@ -18,6 +18,27 @@
         </span>
       </div>
     </div>
+    <script id="firebase-booking-payload" type="application/json">{{ {
+      "bookingCode": booking.booking_code,
+      "bookingId": booking.id,
+      "customerId": booking.customer_id,
+      "customerName": booking.customer.full_name,
+      "customerEmail": booking.customer.email,
+      "customerPhone": booking.customer.phone or "",
+      "helperId": booking.helper_id,
+      "helperName": booking.helper.user.full_name if booking.helper and booking.helper.user else "",
+      "serviceName": booking.service_category.name if booking.service_category else "",
+      "problemDescription": booking.problem_description,
+      "scheduledDate": booking.scheduled_date,
+      "scheduledTime": booking.scheduled_time,
+      "serviceAddress": booking.service_address,
+      "estimatedAmount": booking.estimated_amount,
+      "budgetMin": booking.budget_min,
+      "budgetMax": booking.budget_max,
+      "startOtp": booking.start_otp,
+      "status": booking.status,
+      "paymentStatus": booking.payment.payment_status if booking.payment else "Unpaid"
+    }|tojson }}</script>
 
     <div style="padding:1rem 1.5rem; display:flex; flex-wrap:wrap; gap:0.65rem; background:#f8fafc;">
       <a href="{{ url_for('tracking.track_booking', booking_id=booking.id) }}" class="btn btn-primary btn-sm" style="border-radius:12px; background:linear-gradient(135deg,#0f766e 0%,#0ea5e9 100%);">Live Map Tracking</a>

@@ -1,0 +1,356 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model (HomeCrew - projectId: homecrew-509d1)
+// ===============================================================
+//
+// Collection: users/{uid}
+// Document ID: Firebase Auth UID (must match request.auth.uid)
+// Fields:
+//   - uid: string (required, immutable, 1..128 chars, must equal uid & request.auth.uid)
+//   - fullName: string (required, 1..120 chars)
+//   - email: string (required, valid email format, 3..150 chars)
+//   - phone: string | null (optional, 0..30 chars)
+//   - role: string (required, immutable, 'customer' | 'helper')
+//   - address: string | null (optional, 0..500 chars)
+//   - area: string | null (optional, 0..160 chars)
+//   - flaskUserId: int | string | null (optional, non-negative int or 1..64 chars)
+//   - helperProfile: map | null (optional, max 25 keys, bounded string subfields)
+//   - createdAt: timestamp | ISO string | null (optional, immutable if set)
+//   - updatedAt: timestamp | ISO string | null (optional)
+//   - lastLoginAt: timestamp | ISO string | null (optional)
+//
+// Subcollection: users/{uid}/bookings/{bookingCode}
+// Top-level Collection: bookings/{bookingCode}
+// Document ID: bookingCode (1..40 chars)
+// Fields:
+//   - bookingCode: string (required, immutable, 1..40 chars, must equal document ID)
+//   - bookingId: int | string | null (optional, non-negative int or 1..64 chars)
+//   - customerUid: string (required, immutable, 1..128 chars, must equal request.auth.uid)
+//   - customerId: int | string | null (optional, non-negative int or 1..64 chars)
+//   - customerName: string (required, 1..120 chars)
+//   - customerEmail: string | null (optional, empty or valid email, 0..150 chars)
+//   - customerPhone: string | null (optional, 0..30 chars)
+//   - helperId: int | string | null (optional, non-negative int or 1..64 chars)
+//   - helperName: string | null (optional, 0..120 chars)
+//   - serviceName: string (required, 1..120 chars)
+//   - problemDescription: string (required, 1..2000 chars)
+//   - scheduledDate: string (required, 1..30 chars)
+//   - scheduledTime: string (required, 1..60 chars)
+//   - serviceAddress: string (required, 1..500 chars)
+//   - estimatedAmount: number (required, 0..1000000)
+//   - budgetMin: number | null (optional, 0..1000000)
+//   - budgetMax: number | null (optional, 0..1000000, >= budgetMin when both set)
+//   - startOtp: string | null (optional, 0..10 chars)
+//   - status: string (required, allowed booking status enum)
+//   - paymentStatus: string | null (optional, allowed payment status enum)
+//   - createdAt: timestamp | ISO string | null (optional, immutable if set)
+//   - updatedAt: timestamp | ISO string | null (optional)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if authenticated user owns the path userId
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Check if authenticated user owns the existing document via uid field
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.uid;
+    }
+
+    // Verify uid field hasn't been tampered with on create
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+             request.resource.data.uid == request.auth.uid;
+    }
+
+    // Ensure uid field is not modified on update
+    function uidNotModified() {
+      return !('uid' in request.resource.data) ||
+             request.resource.data.uid == resource.data.uid;
+    }
+
+    // Validate required fields exist
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate that the document contains only the allowed fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate immutable fields have not changed on update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Validate required string length
+    function validStringLength(field, minLen, maxLen) {
+      return request.resource.data[field] is string &&
+             request.resource.data[field].size() >= minLen &&
+             request.resource.data[field].size() <= maxLen;
+    }
+
+    // Validate optional string field (if present, must be string within bounds)
+    function isValidOptionalString(field, minLen, maxLen) {
+      return !(field in request.resource.data) ||
+             (request.resource.data[field] is string &&
+              request.resource.data[field].size() >= minLen &&
+              request.resource.data[field].size() <= maxLen);
+    }
+
+    // Validate optional or nullable string field
+    function isValidNullableString(data, field, minLen, maxLen) {
+      return !(field in data) ||
+             data[field] == null ||
+             (data[field] is string &&
+              data[field].size() >= minLen &&
+              data[field].size() <= maxLen);
+    }
+
+    // Validate email format
+    function isValidEmail(email) {
+      return email is string &&
+             email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    // Validate ISO 8601 date string format
+    function isValidDateString(dateStr) {
+      return dateStr is string &&
+             dateStr.size() >= 19 &&
+             dateStr.size() <= 40 &&
+             dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*Z?$");
+    }
+
+    // Validate Firestore timestamp or ISO 8601 date string
+    function isValidTimestampOrDateString(val) {
+      return (val is timestamp) || isValidDateString(val);
+    }
+
+    // Validate optional/nullable external or relational ID (non-negative int or short string)
+    function isValidNullableId(data, field, maxLen) {
+      return !(field in data) ||
+             data[field] == null ||
+             (data[field] is int && data[field] >= 0) ||
+             (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    // Validate non-negative bounded number
+    function isValidNonNegativeNumber(val, maxVal) {
+      return val is number && val >= 0 && val <= maxVal;
+    }
+
+    // Validate bounded optional string inside a map
+    function isValidOptionalMapString(m, key, maxLen) {
+      return !(key in m) ||
+             m[key] == null ||
+             (m[key] is string && m[key].size() <= maxLen);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidHelperProfile(profile) {
+      return profile is map &&
+             profile.size() <= 25 &&
+             isValidOptionalMapString(profile, 'skills', 500) &&
+             isValidOptionalMapString(profile, 'bio', 2000) &&
+             isValidOptionalMapString(profile, 'serviceLocation', 160) &&
+             isValidOptionalMapString(profile, 'area', 160) &&
+             isValidOptionalMapString(profile, 'chargeType', 30) &&
+             isValidOptionalMapString(profile, 'workingDays', 100) &&
+             isValidOptionalMapString(profile, 'workingHoursStart', 20) &&
+             isValidOptionalMapString(profile, 'workingHoursEnd', 20) &&
+             isValidOptionalMapString(profile, 'verificationStatus', 30) &&
+             isValidOptionalMapString(profile, 'primaryCategory', 100) &&
+             isValidOptionalMapString(profile, 'category', 100);
+    }
+
+    function isValidUser(data, uid) {
+      let allowedFields = [
+        'uid', 'fullName', 'email', 'phone', 'role',
+        'address', 'area', 'flaskUserId', 'helperProfile',
+        'createdAt', 'updatedAt', 'lastLoginAt'
+      ];
+      let requiredFields = ['uid', 'fullName', 'email', 'role'];
+
+      return hasOnlyAllowedFields(allowedFields) &&
+             hasRequiredFields(requiredFields) &&
+             uidUnchanged() &&
+             data.uid is string &&
+             data.uid.size() >= 1 &&
+             data.uid.size() <= 128 &&
+             data.uid == uid &&
+             data.uid == request.auth.uid &&
+             data.fullName is string &&
+             data.fullName.size() >= 1 &&
+             data.fullName.size() <= 120 &&
+             data.email is string &&
+             data.email.size() >= 3 &&
+             data.email.size() <= 150 &&
+             isValidEmail(data.email) &&
+             isValidNullableString(data, 'phone', 0, 30) &&
+             data.role is string &&
+             data.role in ['customer', 'helper'] &&
+             isValidNullableString(data, 'address', 0, 500) &&
+             isValidNullableString(data, 'area', 0, 160) &&
+             isValidNullableId(data, 'flaskUserId', 64) &&
+             (!('helperProfile' in data) || data.helperProfile == null || isValidHelperProfile(data.helperProfile)) &&
+             (!('createdAt' in data) || data.createdAt == null || isValidTimestampOrDateString(data.createdAt)) &&
+             (!('updatedAt' in data) || data.updatedAt == null || isValidTimestampOrDateString(data.updatedAt)) &&
+             (!('lastLoginAt' in data) || data.lastLoginAt == null || isValidTimestampOrDateString(data.lastLoginAt));
+    }
+
+    function isImmutableUserFieldsUnchanged() {
+      return uidNotModified() &&
+             areImmutableFieldsUnchanged(['uid', 'role']) &&
+             request.resource.data.uid == resource.data.uid &&
+             request.resource.data.role == resource.data.role &&
+             (!('createdAt' in resource.data) || request.resource.data.createdAt == resource.data.createdAt);
+    }
+
+    function isValidBooking(data, bookingCode) {
+      let allowedFields = [
+        'bookingCode', 'bookingId', 'customerUid', 'customerId',
+        'customerName', 'customerEmail', 'customerPhone',
+        'helperId', 'helperName', 'serviceName', 'problemDescription',
+        'scheduledDate', 'scheduledTime', 'serviceAddress',
+        'estimatedAmount', 'budgetMin', 'budgetMax', 'startOtp',
+        'status', 'paymentStatus', 'createdAt', 'updatedAt'
+      ];
+      let requiredFields = [
+        'bookingCode', 'customerUid', 'customerName', 'serviceName',
+        'problemDescription', 'scheduledDate', 'scheduledTime',
+        'serviceAddress', 'estimatedAmount', 'status'
+      ];
+      let validStatuses = [
+        'Pending', 'Accepted', 'Rejected', 'On the Way',
+        'Arriving', 'In Progress', 'Completed', 'Cancelled',
+        'pending', 'accepted', 'rejected', 'on_the_way',
+        'arriving', 'in_progress', 'completed', 'cancelled'
+      ];
+      let validPaymentStatuses = [
+        'Unpaid', 'Pending Gateway Verification', 'Cash Pending Confirmation',
+        'Paid', 'Failed', 'Refunded',
+        'unpaid', 'pending', 'paid', 'failed', 'refunded'
+      ];
+
+      return hasOnlyAllowedFields(allowedFields) &&
+             hasRequiredFields(requiredFields) &&
+             data.bookingCode is string &&
+             data.bookingCode.size() >= 1 &&
+             data.bookingCode.size() <= 40 &&
+             data.bookingCode == bookingCode &&
+             data.customerUid is string &&
+             data.customerUid.size() >= 1 &&
+             data.customerUid.size() <= 128 &&
+             data.customerUid == request.auth.uid &&
+             isValidNullableId(data, 'bookingId', 64) &&
+             isValidNullableId(data, 'customerId', 64) &&
+             data.customerName is string &&
+             data.customerName.size() >= 1 &&
+             data.customerName.size() <= 120 &&
+             (!('customerEmail' in data) || data.customerEmail == null ||
+               (data.customerEmail is string && data.customerEmail.size() <= 150 &&
+                (data.customerEmail.size() == 0 || isValidEmail(data.customerEmail)))) &&
+             isValidNullableString(data, 'customerPhone', 0, 30) &&
+             isValidNullableId(data, 'helperId', 64) &&
+             isValidNullableString(data, 'helperName', 0, 120) &&
+             data.serviceName is string &&
+             data.serviceName.size() >= 1 &&
+             data.serviceName.size() <= 120 &&
+             data.problemDescription is string &&
+             data.problemDescription.size() >= 1 &&
+             data.problemDescription.size() <= 2000 &&
+             data.scheduledDate is string &&
+             data.scheduledDate.size() >= 1 &&
+             data.scheduledDate.size() <= 30 &&
+             data.scheduledTime is string &&
+             data.scheduledTime.size() >= 1 &&
+             data.scheduledTime.size() <= 60 &&
+             data.serviceAddress is string &&
+             data.serviceAddress.size() >= 1 &&
+             data.serviceAddress.size() <= 500 &&
+             isValidNonNegativeNumber(data.estimatedAmount, 1000000) &&
+             (!('budgetMin' in data) || data.budgetMin == null || isValidNonNegativeNumber(data.budgetMin, 1000000)) &&
+             (!('budgetMax' in data) || data.budgetMax == null || isValidNonNegativeNumber(data.budgetMax, 1000000)) &&
+             (!('budgetMin' in data) || !('budgetMax' in data) || data.budgetMin == null || data.budgetMax == null || data.budgetMax >= data.budgetMin) &&
+             isValidNullableString(data, 'startOtp', 0, 10) &&
+             data.status is string &&
+             data.status in validStatuses &&
+             (!('paymentStatus' in data) || data.paymentStatus == null ||
+               (data.paymentStatus is string && data.paymentStatus in validPaymentStatuses)) &&
+             (!('createdAt' in data) || data.createdAt == null || isValidTimestampOrDateString(data.createdAt)) &&
+             (!('updatedAt' in data) || data.updatedAt == null || isValidTimestampOrDateString(data.updatedAt));
+    }
+
+    function isImmutableBookingFieldsUnchanged() {
+      return areImmutableFieldsUnchanged(['customerUid', 'bookingCode']) &&
+             request.resource.data.customerUid == resource.data.customerUid &&
+             request.resource.data.bookingCode == resource.data.bookingCode &&
+             (!('createdAt' in resource.data) || request.resource.data.createdAt == resource.data.createdAt);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // User profile documents (owner-only read/create/update; contains PII)
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid) &&
+                       isValidUser(request.resource.data, uid);
+      allow update: if isOwner(uid) &&
+                       isDocOwner() &&
+                       isValidUser(request.resource.data, uid) &&
+                       isImmutableUserFieldsUnchanged();
+      allow delete: if false;
+
+      // Per-user booking records subcollection
+      match /bookings/{bookingCode} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) &&
+                         isValidBooking(request.resource.data, bookingCode);
+        allow update: if isOwner(uid) &&
+                         resource.data.customerUid == request.auth.uid &&
+                         isValidBooking(request.resource.data, bookingCode) &&
+                         isImmutableBookingFieldsUnchanged();
+        allow delete: if false;
+      }
+    }
+
+    // Top-level bookings collection (customer-owned via customerUid)
+    match /bookings/{bookingCode} {
+      allow read: if isAuthenticated() &&
+                     resource.data.customerUid == request.auth.uid;
+      allow create: if isAuthenticated() &&
+                       request.resource.data.customerUid == request.auth.uid &&
+                       isValidBooking(request.resource.data, bookingCode);
+      allow update: if isAuthenticated() &&
+                       resource.data.customerUid == request.auth.uid &&
+                       isValidBooking(request.resource.data, bookingCode) &&
+                       isImmutableBookingFieldsUnchanged();
+      allow delete: if false;
+    }
+
+    // Default deny all other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -27,6 +27,7 @@ class User(db.Model):
     otp_expires_at = db.Column(db.DateTime(timezone=True), nullable=True)
     is_active = db.Column(db.Boolean, default=True, nullable=False)
     preferred_language = db.Column(db.String(5), default="en", nullable=False)
+    firebase_uid = db.Column(db.String(128), nullable=True, index=True)
     created_at = db.Column(db.DateTime(timezone=True), default=utcnow, nullable=False)
 
     helper_profile = db.relationship(

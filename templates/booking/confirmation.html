@@ -57,6 +57,10 @@
         </div>
       </div>
 
+      <div style="display:flex; justify-content:center; margin-block-end:1rem;">
+        <span id="firebase-sync-pill" class="fb-sync-pill" hidden>Syncing booking to Firebase...</span>
+      </div>
+
       <div style="display:flex; flex-wrap:wrap; gap:0.75rem; justify-content:center;">
         <a href="{{ url_for('booking.booking_detail', booking_id=booking.id) }}" class="btn btn-primary" style="border-radius:14px; background:linear-gradient(135deg,#0f766e 0%,#0ea5e9 100%);">View Booking Details</a>
         <a href="{{ url_for('tracking.track_booking', booking_id=booking.id) }}" class="btn btn-outline" style="border-radius:14px;">Track Helper on Map</a>
@@ -65,4 +69,25 @@
     </div>
   </div>
 </div>
+<script id="firebase-booking-payload" type="application/json">{{ {
+  "bookingCode": booking.booking_code,
+  "bookingId": booking.id,
+  "customerId": booking.customer_id,
+  "customerName": booking.customer.full_name,
+  "customerEmail": booking.customer.email,
+  "customerPhone": booking.customer.phone or "",
+  "helperId": booking.helper_id,
+  "helperName": booking.helper.user.full_name if booking.helper and booking.helper.user else "",
+  "serviceName": booking.service_category.name if booking.service_category else "",
+  "problemDescription": booking.problem_description,
+  "scheduledDate": booking.scheduled_date,
+  "scheduledTime": booking.scheduled_time,
+  "serviceAddress": booking.service_address,
+  "estimatedAmount": booking.estimated_amount,
+  "budgetMin": booking.budget_min,
+  "budgetMax": booking.budget_max,
+  "startOtp": booking.start_otp,
+  "status": booking.status,
+  "paymentStatus": booking.payment.payment_status if booking.payment else "Unpaid"
+}|tojson }}</script>
 {% endblock %}

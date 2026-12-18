@@ -11,6 +11,10 @@ csrf = CSRFProtect()
 
 def _ensure_schema_columns():
     """Safely add newly introduced columns and relax review booking constraint on existing SQLite DBs."""
+    user_cols = {row[1] for row in db.session.execute(text("PRAGMA table_info(users)")).fetchall()}
+    if "firebase_uid" not in user_cols:
+        db.session.execute(text("ALTER TABLE users ADD COLUMN firebase_uid VARCHAR(128)"))
+
     cols = {row[1] for row in db.session.execute(text("PRAGMA table_info(bookings)")).fetchall()}
     if "budget_min" not in cols:
         db.session.execute(text("ALTER TABLE bookings ADD COLUMN budget_min FLOAT"))
@@ -159,4 +163,4 @@ def create_app(test_config: dict | None = None):
 app = create_app()
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=5050, debug=True)
+    app.run(host="0.0.0.0", port=5050, debug=True)

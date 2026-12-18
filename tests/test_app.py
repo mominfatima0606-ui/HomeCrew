@@ -130,6 +130,11 @@ def test_public_pages_and_ai_matching(client):
 
 def test_customer_registration_otp_and_role_guards(client):
     c, app = client
+    reg_page = c.get("/register/customer")
+    assert reg_page.status_code == 200
+    assert b"photo_editor.js" in reg_page.data
+    assert b'data-photo-editor="true"' in reg_page.data
+
     res = c.post(
         "/register/customer",
         data={
@@ -143,36 +148,39 @@ def test_customer_registration_otp_and_role_guards(client):
         follow_redirects=True,
     )
     assert res.status_code == 200
-    assert b"Verify Your Email" in res.data
+    assert b"Verify Your Email" not in res.data
+    assert b"Welcome, Neha Joshi" in res.data
 
     with app.app_context():
         user = User.query.filter_by(email="neha@test.com").first()
         assert user is not None
-        assert user.is_verified is False
-        otp = user.otp_code
+        assert user.is_verified is True
 
-    verify_res = c.post("/verify-otp", data={"action": "verify", "otp_code": otp}, follow_redirects=True)
-    assert verify_res.status_code == 200
-    assert b"Welcome, Neha Joshi" in verify_res.data
-
-    # Re-registering an unverified incomplete signup succeeds cleanly
+    # Direct redirect to ?next=/book/2 right after registration
     c.post("/logout")
-    c.post(
+    next_reg = c.post(
         "/register/customer",
         data={
-            "full_name": "Retry User",
-            "email": "retry@test.com",
-            "phone": "9820012346",
+            "full_name": "Direct Book User",
+            "email": "directbook@test.com",
+            "phone": "9820012349",
             "password": "Password@123",
             "address": "10 Hill Road",
             "area": "Bandra West, Mumbai",
+            "next": "/book/2",
         },
+        follow_redirects=False,
     )
-    retry_res = c.post(
+    assert next_reg.status_code == 302
+    assert "/book/2" in next_reg.location
+
+    # Duplicate registered email is rejected cleanly
+    c.post("/logout")
+    dup_res = c.post(
         "/register/customer",
         data={
-            "full_name": "Retry User Updated",
-            "email": "retry@test.com",
+            "full_name": "Neha Duplicate",
+            "email": "neha@test.com",
             "phone": "9820012346",
             "password": "Password@123",
             "address": "10 Hill Road",
@@ -180,8 +188,7 @@ def test_customer_registration_otp_and_role_guards(client):
         },
         follow_redirects=True,
     )
-    assert b"An account with that email already exists" not in retry_res.data
-    assert b"Verify Your Email" in retry_res.data
+    assert b"An account with that email already exists" in dup_res.data
     login_as(c, "neha@test.com", "Password@123", "customer")
 
     # Customer cannot access helper or admin dashboards
@@ -231,12 +238,12 @@ def test_customer_registration_otp_and_role_guards(client):
         follow_redirects=True,
     )
     assert reg_other_res.status_code == 200
-    assert b"Verify Your Email" in reg_other_res.data
+    assert b"Verify Your Email" not in reg_other_res.data
+    assert b"Helper Operations Center" in reg_other_res.data
     with app.app_context():
         karan = User.query.filter_by(email="karan@test.com").first()
         assert karan is not None and karan.helper_profile.charge_type == "depend_on_work"
-        karan_otp = karan.otp_code
-    c.post("/verify-otp", data={"action": "verify", "otp_code": karan_otp}, follow_redirects=True)
+        assert karan.is_verified is True
     c.post("/logout")
 
     # Login succeeds even when role tab differs from account's actual role (and tolerates whitespace around password)
@@ -513,4 +520,96 @@ def test_dashboards_qr_history_and_cash_flow(client):
     c.post("/logout")
     login_as(c, "admin@helperhub.demo", "Admin@123", "admin")
     assert c.get("/admin/dashboard").status_code == 200
+
+
+def test_firebase_auth_and_booking_sync(client):
+    c, app = client
+    # Unauthenticated booking attempt redirects to sign-in preserving ?next=/book/2
+    book_redirect = c.get("/book/2", follow_redirects=False)
+    assert book_redirect.status_code == 302
+    assert "/login?next=/book/2" in book_redirect.location
+
+    login_page = c.get("/login?next=/book/2")
+    assert login_page.status_code == 200
+    assert b"firebase_sync.js" in login_page.data
+    assert b"Continue with Google" in login_page.data
+    assert b"(Firebase)" not in login_page.data
+
+    reg_page = c.get("/register/customer?next=/book/2")
+    assert reg_page.status_code == 200
+    assert b"Sign Up with Google" in reg_page.data
+    assert b"(Firebase)" not in reg_page.data
+
+    # Firebase session exchange links user and redirects directly to /book/2
+    fb_res = c.post(
+        "/auth/firebase-session",
+        json={
+            "id_token": "test-token:fb_uid_123:fbuser@example.com",
+            "uid": "fb_uid_123",
+            "email": "fbuser@example.com",
+            "full_name": "Firebase Customer",
+            "role": "customer",
+            "next_url": "/book/2",
+        },
+    )
+    assert fb_res.status_code == 200
+    fb_data = fb_res.get_json()
+    assert fb_data["ok"] is True
+    assert fb_data["redirect_url"] == "/book/2"
+
+    with app.app_context():
+        fb_user = User.query.filter_by(firebase_uid="fb_uid_123").first()
+        assert fb_user is not None
+        assert fb_user.email == "fbuser@example.com"
+        assert fb_user.is_verified is True
+
+    # Creating a booking embeds Firebase booking payload on confirmation page
+    book_res = c.post(
+        "/book/2",
+        data={
+            "service_category_id": "2",
+            "helper_id": "2",
+            "budget_min": "350",
+            "budget_max": "700",
+            "problem_description": "Switchboard sparking",
+            "scheduled_date": "20/12/2026",
+            "time_hour": "11",
+            "time_minute": "00",
+            "time_ampm": "AM",
+            "service_address": "Flat 101, Palm Grove, Bandra West, Mumbai",
+            "confirm_terms_required": "1",
+            "confirm_terms": "1",
+        },
+        follow_redirects=True,
+    )
+    assert book_res.status_code == 200
+    assert b"firebase-booking-payload" in book_res.data
+    assert b"Switchboard sparking" in book_res.data
+
+    # Email/password login via Firebase ID token fallback works even if local SQLite row did not exist yet
+    c.post("/logout")
+    fb_pw_login = c.post(
+        "/login?next=/book/2",
+        data={
+            "email": "newfirebase@gmail.com",
+            "password": "AnyFirebasePassword123",
+            "expected_role": "customer",
+            "firebase_uid": "fb_uid_new_999",
+            "firebase_id_token": "test-token:fb_uid_new_999:newfirebase@gmail.com",
+        },
+        follow_redirects=False,
+    )
+    assert fb_pw_login.status_code == 302
+    assert "/book/2" in fb_pw_login.location
+
+    # Unregistered email without Firebase match shows helpful Create account / Google Sign-In prompt
+    c.post("/logout")
+    unknown_login = c.post(
+        "/login",
+        data={"email": "notcreated@gmail.com", "password": "SomePassword123", "expected_role": "customer"},
+        follow_redirects=True,
+    )
+    assert unknown_login.status_code == 200
+    assert b"No HomeCrew account found for notcreated@gmail.com" in unknown_login.data
+
 

@@ -21,6 +21,12 @@
     </div>
 
     <div style="padding:1.65rem;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-block-end:1rem; padding:0.72rem 1rem; border-radius:14px; background:linear-gradient(135deg,#f0fdfa 0%,#e0f2fe 100%); border:1px solid #99f6e4;">
+      <span style="font-size:0.86rem; color:#0f172a;">
+        Booking as <strong style="color:#0f766e;">{{ g.user.full_name }}</strong> ({{ g.user.email }})
+      </span>
+      <span class="fb-sync-pill">Firebase Account Connected (homecrew-509d1)</span>
+    </div>
     <form action="{{ url_for('booking.create_booking') }}" method="POST" enctype="multipart/form-data" id="booking-form">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="confirm_terms_required" value="1">

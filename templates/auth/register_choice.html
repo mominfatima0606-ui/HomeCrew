@@ -24,7 +24,7 @@
         <p style="color:var(--ink-muted); margin:0;">
           Detect home problems with AI, browse verified professionals, track arrival live on map, chat securely, and download PDF invoices.
         </p>
-        <a href="{{ url_for('auth.register_customer') }}" class="auth-submit-btn" style="margin-block-start:auto; text-decoration:none;">
+        <a href="{{ url_for('auth.register_customer', next=next_url) if next_url else url_for('auth.register_customer') }}" class="auth-submit-btn" style="margin-block-start:auto; text-decoration:none;">
           <span>Continue as Customer</span>
           <span aria-hidden="true">&rarr;</span>
         </a>
@@ -36,7 +36,7 @@
         <p style="color:var(--ink-muted); margin:0;">
           Offer plumbing, electrical, cleaning, carpentry, AC, painting, or appliance repair services. Manage bookings, rates, and earnings.
         </p>
-        <a href="{{ url_for('auth.register_helper') }}" class="auth-submit-btn auth-submit-btn-dark" style="margin-block-start:auto; text-decoration:none;">
+        <a href="{{ url_for('auth.register_helper', next=next_url) if next_url else url_for('auth.register_helper') }}" class="auth-submit-btn auth-submit-btn-dark" style="margin-block-start:auto; text-decoration:none;">
           <span>Register as Helper</span>
           <span aria-hidden="true">&rarr;</span>
         </a>
@@ -44,7 +44,7 @@
     </div>
 
     <p class="auth-footer-note">
-      Already have an account? <a href="{{ url_for('auth.login') }}">Sign in here</a>
+      Already have an account? <a href="{{ url_for('auth.login', next=next_url) if next_url else url_for('auth.login') }}">Sign in here</a>
     </p>
   </div>
 </div>

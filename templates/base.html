@@ -211,8 +211,20 @@
     </div>
   </footer>
 
+  {% if g.user %}
+    <script id="firebase-user-payload" type="application/json">{{ {
+      "fullName": g.user.full_name,
+      "email": g.user.email,
+      "phone": g.user.phone or "",
+      "role": g.user.role,
+      "address": g.user.address or "",
+      "flaskUserId": g.user.id
+    }|tojson }}</script>
+  {% endif %}
   <script src="{{ url_for('static', filename='js/i18n.js') }}"></script>
   <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/photo_editor.js') }}"></script>
+  <script type="module" src="{{ url_for('static', filename='js/firebase_sync.js') }}"></script>
   {% if g.user %}
     <script src="{{ url_for('static', filename='js/notifications.js') }}"></script>
   {% endif %}
